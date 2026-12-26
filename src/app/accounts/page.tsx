@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatAmount } from "@/lib/money";
-import { addAccount, applyPreset } from "./actions";
+import { addAccount } from "./actions";
 import { AccountEditor } from "./account-editor";
 import { ACCOUNT_TYPES } from "./presets";
 
@@ -44,15 +44,9 @@ export default async function AccountsPage({
       {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
       {list.length === 0 ? (
-        <form action={applyPreset} className="rounded-md border border-zinc-300 p-4 dark:border-zinc-700">
-          <p className="mb-3 text-sm">
-            Start with BCA, the BCA credit card, Krom Savings with its pockets, and Krom Deposito.
-            Balances start at zero and you can edit them next.
-          </p>
-          <button className="rounded-md bg-zinc-900 px-3 py-2 text-white dark:bg-white dark:text-zinc-900">
-            Set up my accounts
-          </button>
-        </form>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          No accounts yet. Add your first account below, then add pockets under it.
+        </p>
       ) : (
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           Net worth: <strong>{formatAmount(netWorth)}</strong>

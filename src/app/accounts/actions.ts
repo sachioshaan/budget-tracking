@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { parseAmount } from "@/lib/money";
-import { ACCOUNT_TYPES, PRESET, type AccountType } from "./presets";
+import { ACCOUNT_TYPES, type AccountType } from "./presets";
 
 async function householdId() {
   const supabase = await createClient();
@@ -86,43 +86,5 @@ export async function deleteAccount(form: FormData) {
 
   const { error } = await supabase.from("accounts").delete().eq("id", id);
   if (error) fail(error.message);
-  revalidatePath("/accounts");
-}
-
-export async function applyPreset() {
-  const { supabase, hid } = await householdId();
-  const { count } = await supabase
-    .from("accounts").select("id", { count: "exact", head: true }).eq("household_id", hid);
-  if (count) fail("Accounts already exist; preset skipped");
-
-  const { data: user } = await supabase.auth.getUser();
-  const owner_id = user.user?.id;
-
-  for (const p of PRESET) {
-    const opening = p.deposits?.reduce((sum, d) => sum + d.principal, 0) ?? 0;
-    const { data: acc, error } = await supabase
-      .from("accounts")
-      .insert({ household_id: hid, owner_id, name: p.name, type: p.type, opening_balance: opening })
-      .select("id").single();
-    if (error || !acc) fail(error?.message ?? "Insert failed");
-
-    if (p.pockets?.length) {
-      const { error: e2 } = await supabase.from("accounts").insert(
-        p.pockets.map((name) => ({
-          household_id: hid, owner_id, parent_id: acc.id, name, type: p.type,
-        })),
-      );
-      if (e2) fail(e2.message);
-    }
-    if (p.deposits?.length) {
-      const { error: e3 } = await supabase.from("deposits").insert(
-        p.deposits.map((d) => ({
-          account_id: acc.id, name: d.name, principal: d.principal,
-          interest_rate_pct: d.rate, start_date: d.start, maturity_date: d.maturity,
-        })),
-      );
-      if (e3) fail(e3.message);
-    }
-  }
   revalidatePath("/accounts");
 }
