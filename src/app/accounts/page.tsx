@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatAmount } from "@/lib/money";
-import { addAccount, applyPreset, archiveAccount, setOpeningBalance } from "./actions";
+import { addAccount } from "./actions";
+import { AccountEditor } from "./account-editor";
 import { ACCOUNT_TYPES } from "./presets";
 
 type Account = {
@@ -11,7 +12,12 @@ type Account = {
 
 const input = "rounded-md border border-zinc-300 px-2 py-1 dark:border-zinc-700 dark:bg-zinc-900";
 
-export default async function AccountsPage() {
+export default async function AccountsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
   const supabase = await createClient();
   const [{ data: accounts }, { data: balances }, { data: deposits }] = await Promise.all([
     supabase.from("accounts").select("id,parent_id,name,type,currency,is_shared,opening_balance")
@@ -35,16 +41,12 @@ export default async function AccountsPage() {
         <Link href="/" className="text-sm underline">Home</Link>
       </header>
 
+      {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+
       {list.length === 0 ? (
-        <form action={applyPreset} className="rounded-md border border-zinc-300 p-4 dark:border-zinc-700">
-          <p className="mb-3 text-sm">
-            Start with BCA, the BCA credit card, Krom Savings with its pockets, and Krom Deposito.
-            Balances start at zero and you can edit them next.
-          </p>
-          <button className="rounded-md bg-zinc-900 px-3 py-2 text-white dark:bg-white dark:text-zinc-900">
-            Set up my accounts
-          </button>
-        </form>
+        <p className="text-sm text-zinc-600 dark:text-zinc-400">
+          No accounts yet. Add your first account below, then add pockets under it.
+        </p>
       ) : (
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           Net worth: <strong>{formatAmount(netWorth)}</strong>
@@ -54,15 +56,22 @@ export default async function AccountsPage() {
       <ul className="flex flex-col gap-4">
         {roots.map((a) => {
           const children = kids(a.id);
-          const total = children.length
-            ? children.reduce((s, c) => s + (balance.get(c.id) ?? 0), balance.get(a.id) ?? 0)
-            : (balance.get(a.id) ?? 0);
+          const own = balance.get(a.id) ?? 0;
+          const total = children.reduce((s, c) => s + (balance.get(c.id) ?? 0), own);
           const accDeposits = (deposits ?? []).filter((d) => d.account_id === a.id);
           return (
             <li key={a.id} className="rounded-md border border-zinc-300 p-4 dark:border-zinc-700">
               <div className="flex items-baseline justify-between">
-                <h2 className="font-medium">{a.name} <span className="text-xs text-zinc-500">{a.type.replace("_", " ")}{a.is_shared ? "" : " · personal"}</span></h2>
-                <span className="font-medium">{formatAmount(total, a.currency)}</span>
+                <h2 className="font-medium">
+                  {a.name}{" "}
+                  <span className="text-xs text-zinc-500">
+                    {a.type.replace("_", " ")}{a.is_shared ? "" : " · personal"}
+                  </span>
+                </h2>
+                <span className="font-medium">
+                  {children.length > 0 && <span className="mr-1 text-xs font-normal text-zinc-500">total</span>}
+                  {formatAmount(total, a.currency)}
+                </span>
               </div>
               {accDeposits.length > 0 && (
                 <ul className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
@@ -75,42 +84,24 @@ export default async function AccountsPage() {
               )}
               {children.length > 0 && (
                 <ul className="mt-3 flex flex-col gap-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
+                  <li className="flex items-center justify-between text-sm">
+                    <span>Main balance <span className="text-xs text-zinc-500">(held directly on {a.name})</span></span>
+                    <span>{formatAmount(own, a.currency)}</span>
+                  </li>
                   {children.map((c) => (
-                    <li key={c.id} className="flex items-center justify-between gap-2 text-sm">
-                      <span>{c.name}</span>
-                      <span className="flex items-center gap-2">
-                        {formatAmount(balance.get(c.id) ?? 0, c.currency)}
-                        <details>
-                          <summary className="cursor-pointer text-xs underline">edit</summary>
-                          <form action={setOpeningBalance} className="mt-1 flex gap-1">
-                            <input type="hidden" name="id" value={c.id} />
-                            <input className={`${input} w-32`} name="opening" defaultValue={c.opening_balance / 100} aria-label={`Opening balance for ${c.name}`} />
-                            <button className="text-xs underline">save</button>
-                          </form>
-                          <form action={archiveAccount}>
-                            <input type="hidden" name="id" value={c.id} />
-                            <button className="text-xs text-red-600 underline">archive</button>
-                          </form>
-                        </details>
-                      </span>
+                    <li key={c.id} className="flex flex-col gap-1 text-sm">
+                      <div className="flex items-center justify-between">
+                        <span>{c.name} <span className="text-xs text-zinc-500">pocket</span></span>
+                        <span>{formatAmount(balance.get(c.id) ?? 0, c.currency)}</span>
+                      </div>
+                      <AccountEditor id={c.id} name={c.name} type={c.type} isShared={c.is_shared} opening={c.opening_balance} />
                     </li>
                   ))}
                 </ul>
               )}
-              {children.length === 0 && (
-                <details className="mt-2">
-                  <summary className="cursor-pointer text-xs underline">edit</summary>
-                  <form action={setOpeningBalance} className="mt-1 flex gap-1">
-                    <input type="hidden" name="id" value={a.id} />
-                    <input className={`${input} w-40`} name="opening" defaultValue={a.opening_balance / 100} aria-label={`Opening balance for ${a.name}`} />
-                    <button className="text-xs underline">save</button>
-                  </form>
-                  <form action={archiveAccount}>
-                    <input type="hidden" name="id" value={a.id} />
-                    <button className="text-xs text-red-600 underline">archive</button>
-                  </form>
-                </details>
-              )}
+              <div className="mt-2">
+                <AccountEditor id={a.id} name={a.name} type={a.type} isShared={a.is_shared} opening={a.opening_balance} />
+              </div>
             </li>
           );
         })}

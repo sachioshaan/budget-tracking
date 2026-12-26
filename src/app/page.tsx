@@ -23,7 +23,10 @@ export default async function Home() {
           <p className="text-sm text-zinc-600 dark:text-zinc-400">
             {household.currency} · month starts on day {household.month_start_day}
           </p>
-          <Link href="/accounts" className="mt-4 inline-block underline">Accounts</Link>
+          <nav className="mt-4 flex gap-4 underline">
+            <Link href="/accounts">Accounts</Link>
+            <Link href="/categories">Categories</Link>
+          </nav>
         </section>
       ) : (
         <>
