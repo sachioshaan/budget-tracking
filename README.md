@@ -23,7 +23,7 @@ Money is stored as signed integers in hundredths of the currency
 - **No shadow expenses.** Moves between your own accounts and pockets, and credit
   card payments, are transfers (two linked rows, opposite signs). They never count
   as income or spending. Fees and tax are separate expense rows.
-- A pocket is an account with `parent_id` set. Net worth sums each leaf account once.
+- A pocket is an account with `parent_id` set and holds its own balance. Net worth sums every account and pocket once.
 
 ## Setup checklist
 
