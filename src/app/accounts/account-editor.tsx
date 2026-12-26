@@ -1,0 +1,54 @@
+import { deleteAccount, archiveAccount, updateAccount } from "./actions";
+import { ACCOUNT_TYPES } from "./presets";
+
+type Props = {
+  id: string;
+  name: string;
+  type: string;
+  isShared: boolean;
+  opening: number; // hundredths
+};
+
+const input = "rounded-md border border-zinc-300 px-2 py-1 dark:border-zinc-700 dark:bg-zinc-900";
+
+export function AccountEditor({ id, name, type, isShared, opening }: Props) {
+  return (
+    <details className="w-full">
+      <summary className="cursor-pointer text-xs underline">edit</summary>
+      <div className="mt-2 flex flex-col gap-3 rounded-md bg-zinc-50 p-3 dark:bg-zinc-900">
+        <form action={updateAccount} className="flex flex-col gap-2">
+          <input type="hidden" name="id" value={id} />
+          <label className="flex flex-col text-xs">Name
+            <input className={input} name="name" defaultValue={name} required />
+          </label>
+          <label className="flex flex-col text-xs">Type
+            <select className={input} name="type" defaultValue={type}>
+              {ACCOUNT_TYPES.map((t) => <option key={t} value={t}>{t.replace("_", " ")}</option>)}
+            </select>
+          </label>
+          <label className="flex flex-col text-xs">Opening balance
+            <input className={input} name="opening" defaultValue={opening / 100} />
+          </label>
+          <label className="flex items-center gap-2 text-xs">
+            <input type="checkbox" name="is_shared" defaultChecked={isShared} /> Shared with household
+          </label>
+          <button className="self-start rounded-md border border-zinc-300 px-3 py-1 text-sm dark:border-zinc-700">Save</button>
+        </form>
+        <div className="flex gap-4 text-xs">
+          <form action={archiveAccount}>
+            <input type="hidden" name="id" value={id} />
+            <button className="underline">Archive</button>
+          </form>
+          <details>
+            <summary className="cursor-pointer text-red-600 underline">Delete</summary>
+            <form action={deleteAccount} className="mt-1">
+              <input type="hidden" name="id" value={id} />
+              <p className="mb-1">Permanently delete {name}? Only works if it has no pockets or transactions.</p>
+              <button className="rounded-md bg-red-600 px-2 py-1 text-white">Yes, delete</button>
+            </form>
+          </details>
+        </div>
+      </div>
+    </details>
+  );
+}
