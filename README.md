@@ -27,7 +27,7 @@ Money is stored as signed integers in hundredths of the currency
 
 ## Setup checklist
 
-1. Supabase: run `0001_foundation.sql` in the SQL Editor.
+1. Supabase: run each file in `supabase/migrations/` in order in the SQL Editor (0001, then 0002, ...).
 2. Supabase → Authentication → URL Configuration: set Site URL to the Vercel URL
    and add redirect URLs (`<vercel-url>/**`, `https://*-<vercel-team>.vercel.app/**`,
    `http://localhost:3000/**`).

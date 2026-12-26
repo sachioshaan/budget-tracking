@@ -26,6 +26,8 @@ export default async function Home() {
           <nav className="mt-4 flex gap-4 underline">
             <Link href="/accounts">Accounts</Link>
             <Link href="/categories">Categories</Link>
+            <Link href="/deposits">Deposits</Link>
+            <Link href="/settings">Settings</Link>
           </nav>
         </section>
       ) : (
