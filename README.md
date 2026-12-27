@@ -34,3 +34,16 @@ Money is stored as signed integers in hundredths of the currency
 3. Vercel env vars: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    (Production and Preview).
 4. Never expose the Supabase secret/service_role key in the app or in git.
+
+## Statement parsers
+
+`src/lib/import/` reads bank statement PDFs (BCA Tahapan, BCA credit card, Krom).
+Parsing runs on text positions extracted by pdf.js, never on images. Every parsed
+section is reconciled against the statement's own opening and closing balance,
+totals and printed running balances; a statement that does not reconcile must not be imported.
+
+```bash
+npm test   # builds synthetic PDFs (invented data) and parses them
+```
+
+Real statements contain personal data. Never commit them; the tests only use generated PDFs.
