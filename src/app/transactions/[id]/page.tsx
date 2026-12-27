@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { accountLabelMap, accountLabels } from "@/lib/ledger";
+import { accountGroups, accountLabelMap } from "@/lib/ledger";
+import { AccountField } from "@/components/account-field";
+import { KindCategory } from "@/components/kind-category";
 import { buttonClass, inputClass } from "@/lib/form";
 import { deleteTransaction, updateTransaction } from "../actions";
 
@@ -52,12 +54,6 @@ export default async function TransactionPage({
 
       <form action={updateTransaction} className="flex flex-col gap-2">
         <input type="hidden" name="id" value={t.id} />
-        {!isTransfer && (
-          <div className="flex gap-4 text-sm">
-            <label><input type="radio" name="kind" value="expense" defaultChecked={t.kind === "expense"} /> Expense</label>
-            <label><input type="radio" name="kind" value="income" defaultChecked={t.kind === "income"} /> Income</label>
-          </div>
-        )}
         <label className="flex flex-col text-xs">Amount
           <input className={inputClass} name="amount" defaultValue={Math.abs(Number(t.amount)) / 100} required inputMode="decimal" />
         </label>
@@ -66,16 +62,13 @@ export default async function TransactionPage({
         </label>
         {!isTransfer && (
           <>
+            <KindCategory
+              categories={categories ?? []}
+              defaultKind={t.kind === "income" ? "income" : "expense"}
+              defaultCategoryId={t.category_id ?? ""}
+            />
             <label className="flex flex-col text-xs">Account
-              <select className={inputClass} name="account_id" defaultValue={t.account_id} required>
-                {accountLabels(accounts ?? []).map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
-              </select>
-            </label>
-            <label className="flex flex-col text-xs">Category
-              <select className={inputClass} name="category_id" defaultValue={t.category_id ?? ""}>
-                <option value="">No category</option>
-                {(categories ?? []).map((c) => <option key={c.id} value={c.id}>{c.name} ({c.kind})</option>)}
-              </select>
+              <AccountField name="account_id" options={accountGroups(accounts ?? [])} defaultValue={t.account_id} required />
             </label>
             <label className="flex flex-col text-xs">Merchant
               <input className={inputClass} name="merchant" defaultValue={t.merchant ?? ""} />

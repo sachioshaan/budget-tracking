@@ -27,6 +27,11 @@ export async function addAccount(form: FormData) {
   if (!ACCOUNT_TYPES.includes(type)) fail("Invalid account type");
   if (opening === null) fail("Invalid opening balance");
 
+  if (parent) {
+    const { data: p } = await supabase
+      .from("accounts").select("id").eq("id", parent).eq("household_id", hid).is("parent_id", null).maybeSingle();
+    if (!p) fail("Parent account not found");
+  }
   const { data: user } = await supabase.auth.getUser();
   const { error } = await supabase.from("accounts").insert({
     household_id: hid,

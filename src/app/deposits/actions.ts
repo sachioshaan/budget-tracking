@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { parseAmount } from "@/lib/money";
 import { failTo, text } from "@/lib/form";
+import { resolveAccountId } from "@/lib/accounts";
 
 const fail = (m: string) => failTo("/deposits", m);
 const STATUSES = ["active", "matured", "closed"];
@@ -34,9 +35,12 @@ function read(form: FormData) {
 
 export async function addDeposit(form: FormData) {
   const supabase = await createClient();
-  const account_id = text(form, "account_id");
-  if (!account_id) fail("Choose an account");
-  const { error } = await supabase.from("deposits").insert({ account_id, ...read(form) });
+  const { data: hh } = await supabase.from("households").select("id").limit(1).single();
+  if (!hh) fail("No household found");
+  const { data: user } = await supabase.auth.getUser();
+  const fields = read(form);
+  const account_id = await resolveAccountId(supabase, hh!.id, user.user?.id, form, "account_id", fail);
+  const { error } = await supabase.from("deposits").insert({ account_id, ...fields });
   if (error) fail(error.message);
   revalidatePath("/deposits");
 }
