@@ -7,6 +7,9 @@ import { budgetPeriod, today } from "@/lib/period";
 import { forecast } from "@/lib/budget";
 import { fetchAll } from "@/lib/fetch-all";
 import { loadBudgetView } from "@/lib/budget-data";
+import { loadGoals } from "@/lib/goal-data";
+import { postDueRecurring } from "@/lib/auto-post";
+import { dueOccurrences, type Frequency } from "@/lib/recurring";
 import { createHousehold, joinHousehold } from "./actions";
 
 const DAY = 86_400_000;
@@ -15,7 +18,7 @@ const input = "rounded-md border border-zinc-300 px-3 py-2 dark:border-zinc-700 
 const card = "rounded-md border border-zinc-300 p-4 dark:border-zinc-700";
 
 const NAV: [string, string][] = [
-  ["/transactions", "Transactions"], ["/budgets", "Budgets"], ["/allocations", "Distribute income"],
+  ["/transactions", "Transactions"], ["/budgets", "Budgets"], ["/goals", "Goals"], ["/recurring", "Recurring"], ["/allocations", "Distribute income"],
   ["/import", "Import"], ["/accounts", "Accounts"], ["/categories", "Categories"], ["/tags", "Tags"],
   ["/deposits", "Deposits"], ["/settings", "Settings"],
 ];
@@ -58,7 +61,10 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
   const periods = [period];
   for (let i = 0; i < 5; i++) periods.unshift(budgetPeriod(shift(periods[0].start, -1), day));
 
-  const [view, { data: flow }, { data: accounts }, { data: balances }, { data: cats }, { data: deposits }] = await Promise.all([
+  // Add automatic recurring entries that came due since the app was last opened.
+  await postDueRecurring(supabase, household.id, now);
+
+  const [view, { data: flow }, { data: accounts }, { data: balances }, { data: cats }, { data: deposits }, { data: manualRules }, goals] = await Promise.all([
     loadBudgetView(supabase, period, now),
     fetchAll<{ kind: string; amount: number; category_id: string | null; occurred_on: string }>((a, b) =>
       supabase.from("transactions").select("kind,amount,category_id,occurred_on")
@@ -69,7 +75,12 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
     supabase.from("categories").select("id,name"),
     supabase.from("deposits").select("name,principal,maturity_date,interest_rate_pct").eq("status", "active")
       .lte("maturity_date", shift(now, 60)).order("maturity_date"),
+    supabase.from("recurring_rules").select("id,name,amount,start_on,frequency,every,next_index,ends_on")
+      .eq("active", true).eq("auto_post", false),
+    loadGoals(supabase, now),
   ]);
+  const dueRules = (manualRules ?? []).filter((r) => dueOccurrences({ ...r, frequency: r.frequency as Frequency }, now, 1).length > 0);
+  const activeGoals = goals.filter((g) => !g.archived).slice(0, 3);
 
   // Totals per period (transfers are excluded by the kind filter above).
   const perPeriod = periods.map((pp) => ({ pp, income: 0, spending: 0 }));
@@ -164,6 +175,33 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
           </>
         )}
       </section>
+
+      {dueRules.length > 0 && (
+        <section className="rounded-md border border-amber-400 bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+          <p className="font-medium">{dueRules.length} recurring item{dueRules.length === 1 ? "" : "s"} waiting for you</p>
+          <p className="text-xs">{dueRules.map((r) => r.name).join(", ")}. <Link className="underline" href="/recurring">Review</Link></p>
+        </section>
+      )}
+
+      {activeGoals.length > 0 && (
+        <section className={card}>
+          <div className="mb-2 flex items-baseline justify-between">
+            <h2 className="font-medium">Goals</h2>
+            <Link className="text-xs underline" href="/goals">Manage</Link>
+          </div>
+          <ul className="flex flex-col gap-3">
+            {activeGoals.map((g) => (
+              <li key={g.id} className="text-sm">
+                <div className="flex justify-between gap-2"><span className="min-w-0 break-words">{g.name}</span><span className="shrink-0">{Math.round(g.forecast.pct)}%</span></div>
+                <ProgressBar pct={g.forecast.pct} label={`${g.name} progress`} />
+                <p className="text-xs text-zinc-500">
+                  {g.forecast.status === "done" ? "Reached" : g.forecast.status === "behind" ? `Behind: needs ${formatAmount(g.forecast.requiredPerMonth ?? 0)} a month` : g.forecast.projectedDate ? `Around ${g.forecast.projectedDate}` : "No savings pace yet"}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className={card}>
         <h2 className="mb-2 font-medium">Where the money went</h2>

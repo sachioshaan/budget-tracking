@@ -4,12 +4,14 @@ import { useFormStatus } from "react-dom";
 
 /** Submit button that shows a spinner and blocks double clicks while its form's action runs. */
 export function SubmitButton({
-  children, className = "", pendingText,
-}: { children: React.ReactNode; className?: string; pendingText?: string }) {
+  children, className = "", pendingText, name, value,
+}: { children: React.ReactNode; className?: string; pendingText?: string; name?: string; value?: string }) {
   const { pending } = useFormStatus();
   return (
     <button
       type="submit"
+      name={name}
+      value={value}
       disabled={pending}
       aria-busy={pending}
       className={`${className} inline-flex items-center justify-center gap-2 disabled:cursor-wait disabled:opacity-60`}
