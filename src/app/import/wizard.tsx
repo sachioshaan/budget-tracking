@@ -33,6 +33,7 @@ export function ImportWizard({
   const [sec, setSec] = useState<Record<string, SecState>>({});
   const [rows, setRows] = useState<Record<string, RowState>>({});
   const [result, setResult] = useState<CommitResult | null>(null);
+  const [range, setRange] = useState<{ from: string; to: string } | null>(null);
   const [pending, start] = useTransition();
   const topRef = useRef<HTMLDivElement>(null);
 
@@ -169,6 +170,8 @@ export function ImportWizard({
     const invalid = validatePayload({ ...payload, sections: activeSections(payload) });
     if (invalid) { setResult({ ok: false, error: invalid }); return; }
     setResult(null);
+    const dates = payload.sections.flatMap((x) => x.rows.filter((r) => r.include).map((r) => r.date)).sort();
+    setRange(dates.length ? { from: dates[0], to: dates[dates.length - 1] } : null);
     start(async () => {
       let res: CommitResult;
       try {
@@ -192,7 +195,7 @@ export function ImportWizard({
           {String(result.summary.adopted)} you had entered by hand. Linked {String(result.summary.linked_pairs)} transfer pair(s)
           {Number(result.summary.counterparts_created) > 0 && `, created ${String(result.summary.counterparts_created)} missing other side(s)`}
           {Number(result.summary.converted) > 0 && `, turned ${String(result.summary.converted)} of your entries into transfers`}.{" "}
-          <Link href="/transactions" className="underline">View transactions</Link>
+          <Link href={range ? `/transactions?from=${range.from}&to=${range.to}` : "/transactions?all=1"} className="underline">View the imported transactions</Link>
         </div>
       )}
       {result && !result.ok && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{result.error}</p>}

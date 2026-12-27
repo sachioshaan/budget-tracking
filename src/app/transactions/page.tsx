@@ -57,6 +57,17 @@ export default async function TransactionsPage({
     if (s.kind === "expense") expense += -Number(s.amount);
   }
   const period = budgetPeriod(today(), household.month_start_day);
+  const dayMs = 86_400_000;
+  const shift = (d: string, n: number) => new Date(Date.parse(d) + n * dayMs).toISOString().slice(0, 10);
+  const shown = f.from && f.to ? budgetPeriod(f.from, household.month_start_day) : null;
+  const isWholePeriod = !!shown && shown.start === f.from && shown.end === f.to;
+  const prevPeriod = isWholePeriod ? budgetPeriod(shift(f.from!, -1), household.month_start_day) : null;
+  const nextPeriod = isWholePeriod ? budgetPeriod(shift(f.to!, 1), household.month_start_day) : null;
+  let elsewhere = 0;
+  if ((rows ?? []).length === 0 && !f.all) {
+    const { count: c } = await supabase.from("transactions").select("id", { count: "exact", head: true });
+    elsewhere = c ?? 0;
+  }
   const total = count ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
@@ -152,6 +163,15 @@ export default async function TransactionsPage({
         </div>
       </form>
 
+      <div className="flex items-center justify-between text-sm">
+        {prevPeriod ? <Link className="underline" href={`/transactions?from=${prevPeriod.start}&to=${prevPeriod.end}`}>‹ {prevPeriod.label}</Link> : <span />}
+        <span className="font-medium">
+          {f.all ? "All time" : isWholePeriod ? shown!.label : `${f.from ?? "…"} to ${f.to ?? "…"}`}
+          <span className="block text-center text-xs font-normal text-zinc-500">{f.all ? "" : `${f.from ?? ""} – ${f.to ?? ""}`}</span>
+        </span>
+        {nextPeriod ? <Link className="underline" href={`/transactions?from=${nextPeriod.start}&to=${nextPeriod.end}`}>{nextPeriod.label} ›</Link> : <span />}
+      </div>
+
       <section className="grid grid-cols-3 gap-2 text-center text-sm">
         <div className="rounded-md bg-zinc-50 p-2 dark:bg-zinc-900">Income<br /><strong className="text-green-700">{formatAmount(income)}</strong></div>
         <div className="rounded-md bg-zinc-50 p-2 dark:bg-zinc-900">Spending<br /><strong className="text-red-700">{formatAmount(expense)}</strong></div>
@@ -179,7 +199,16 @@ export default async function TransactionsPage({
             </li>
           );
         })}
-        {(rows ?? []).length === 0 && <li className="py-6 text-center text-sm text-zinc-500">No transactions match.</li>}
+        {(rows ?? []).length === 0 && (
+          <li className="py-6 text-center text-sm text-zinc-500">
+            No transactions match these filters.
+            {elsewhere > 0 && (
+              <span className="mt-1 block">
+                You have {elsewhere} in other periods. <Link className="underline" href="/transactions?all=1">Show all time</Link>
+              </span>
+            )}
+          </li>
+        )}
       </ul>
 
       <nav className="flex items-center justify-between text-sm">
