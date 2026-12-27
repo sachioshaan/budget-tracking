@@ -24,8 +24,12 @@ export default async function Home() {
             {household.currency} · month starts on day {household.month_start_day}
           </p>
           <nav className="mt-4 flex gap-4 underline">
+            <Link href="/transactions">Transactions</Link>
             <Link href="/accounts">Accounts</Link>
             <Link href="/categories">Categories</Link>
+            <Link href="/tags">Tags</Link>
+            <Link href="/deposits">Deposits</Link>
+            <Link href="/settings">Settings</Link>
           </nav>
         </section>
       ) : (
