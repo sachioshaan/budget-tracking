@@ -36,11 +36,18 @@ const UUID = /^[0-9a-f-]{36}$/i;
 const KINDS = ["income", "expense", "transfer"];
 export const MAX_ROWS = 5000;
 
+/** Sections where at least one row is ticked; others (and their account choice) are ignored. */
+export function activeSections(p: WizardPayload): WizardSection[] {
+  return (p?.sections ?? []).filter((s) => Array.isArray(s.rows) && s.rows.some((r) => r.include));
+}
+
 /** Validates what the browser sent. Returns an error message, or null when it is acceptable. */
 export function validatePayload(p: WizardPayload): string | null {
-  if (!p || !Array.isArray(p.sections) || p.sections.length === 0) return "Nothing to import";
+  if (!p || !Array.isArray(p.sections)) return "Nothing to import";
+  const active = activeSections(p);
+  if (active.length === 0) return "No rows are selected to import";
   let total = 0;
-  for (const s of p.sections) {
+  for (const s of active) {
     if (!Array.isArray(s.rows)) return "Malformed section";
     total += s.rows.length;
     if (total > MAX_ROWS) return `Too many rows (limit ${MAX_ROWS})`;

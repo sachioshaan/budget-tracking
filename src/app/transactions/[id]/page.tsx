@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -81,7 +82,7 @@ export default async function TransactionPage({
         <label className="flex flex-col text-xs">Notes
           <input className={inputClass} name="notes" defaultValue={t.notes ?? ""} />
         </label>
-        <button className={`${buttonClass} self-start`}>Save</button>
+        <SubmitButton className={`${buttonClass} self-start`}>Save</SubmitButton>
       </form>
 
       <details>
@@ -89,7 +90,7 @@ export default async function TransactionPage({
         <form action={deleteTransaction} className="mt-2">
           <input type="hidden" name="id" value={t.id} />
           <p className="mb-2 text-sm">Delete this {isTransfer ? "transfer (both sides)" : "transaction"}? Account balances will change.</p>
-          <button className="rounded-md bg-red-600 px-3 py-1 text-sm text-white">Yes, delete</button>
+          <SubmitButton className="rounded-md bg-red-600 px-3 py-1 text-sm text-white">Yes, delete</SubmitButton>
         </form>
       </details>
     </main>

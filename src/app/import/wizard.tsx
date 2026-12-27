@@ -1,12 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useRef, useState, useTransition } from "react";
 import { AccountPicker, NEW } from "@/components/account-picker";
+import { Spinner } from "@/components/submit-button";
 import { buttonClass, inputClass } from "@/lib/form";
 import { formatAmount } from "@/lib/money";
 import type { AccountGroups } from "@/lib/ledger";
-import type { NewAccount, WizardPayload } from "@/lib/import/commit";
+import { activeSections, validatePayload, type NewAccount, type WizardPayload } from "@/lib/import/commit";
 import { readStatementFile } from "@/lib/import/browser";
 import { pairTransfers } from "@/lib/import/pair";
 import type { ParsedStatement } from "@/lib/import/types";
@@ -33,6 +34,7 @@ export function ImportWizard({
   const [rows, setRows] = useState<Record<string, RowState>>({});
   const [result, setResult] = useState<CommitResult | null>(null);
   const [pending, start] = useTransition();
+  const topRef = useRef<HTMLDivElement>(null);
 
   // ---- reading files -------------------------------------------------------------------------
   async function onFiles(list: FileList | null) {
@@ -149,10 +151,18 @@ export function ImportWizard({
         };
       }),
     };
+    const invalid = validatePayload({ ...payload, sections: activeSections(payload) });
+    if (invalid) { setResult({ ok: false, error: invalid }); return; }
+    setResult(null);
     start(async () => {
-      const res = await commit(payload);
+      let res: CommitResult;
+      try {
+        res = await commit(payload);
+      } catch {
+        res = { ok: false, error: "The server did not respond. Check your connection and try again; nothing was imported." };
+      }
       setResult(res);
-      if (res.ok) { setFiles([]); setSec({}); setRows({}); }
+      if (res.ok) { setFiles([]); setSec({}); setRows({}); topRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }
     });
   }
 
@@ -160,7 +170,7 @@ export function ImportWizard({
 
   // ---- render --------------------------------------------------------------------------------
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-4" ref={topRef}>
       {result?.ok && (
         <div role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-800">
           Imported {String(result.summary.inserted)} new, skipped {String(result.summary.duplicates)} already imported, matched{" "}
@@ -263,10 +273,11 @@ export function ImportWizard({
       })}
 
       {sections.length > 0 && (
-        <div className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t border-zinc-300 bg-white py-3 dark:border-zinc-700 dark:bg-black">
-          <button className={`${buttonClass} bg-zinc-900 text-white dark:bg-white dark:text-zinc-900`} disabled={blocked} onClick={submit}>
-            {pending ? "Importing…" : `Import ${totalIncluded} rows`}
+        <div className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t border-zinc-300 bg-white py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-zinc-700 dark:bg-black">
+          <button className={`${buttonClass} inline-flex items-center gap-2 bg-zinc-900 text-white disabled:opacity-60 dark:bg-white dark:text-zinc-900`} disabled={blocked} onClick={submit}>
+            {pending ? <><Spinner /> Importing… please wait</> : `Import ${totalIncluded} rows`}
           </button>
+          {result && !result.ok && <span role="alert" className="w-full rounded-md bg-red-50 p-2 text-xs text-red-700">{result.error}</span>}
           <span className="text-xs text-zinc-500">
             {missingAccount ? "Choose an account for each section. " : ""}
             {needCounterpart > 0 ? `${needCounterpart} transfer(s) need the other account, or change their type. ` : ""}

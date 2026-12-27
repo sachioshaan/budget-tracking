@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { addCategory, removeCategory, renameCategory } from "./actions";
@@ -32,11 +33,11 @@ export default async function CategoriesPage({
                 <form action={renameCategory} className="flex flex-1 gap-2">
                   <input type="hidden" name="id" value={c.id} />
                   <input className={`${input} flex-1`} name="name" defaultValue={c.name} aria-label="Category name" />
-                  <button className="text-xs underline">Rename</button>
+                  <SubmitButton className="text-xs underline">Rename</SubmitButton>
                 </form>
                 <form action={removeCategory}>
                   <input type="hidden" name="id" value={c.id} />
-                  <button className="text-xs text-red-600 underline">Delete</button>
+                  <SubmitButton className="text-xs text-red-600 underline">Delete</SubmitButton>
                 </form>
               </li>
             ))}
@@ -44,7 +45,7 @@ export default async function CategoriesPage({
           <form action={addCategory} className="flex gap-2">
             <input type="hidden" name="kind" value={kind} />
             <input className={`${input} flex-1`} name="name" placeholder={`New ${kind} category`} required />
-            <button className="rounded-md border border-zinc-300 px-3 py-1 text-sm dark:border-zinc-700">Add</button>
+            <SubmitButton className="rounded-md border border-zinc-300 px-3 py-1 text-sm dark:border-zinc-700">Add</SubmitButton>
           </form>
         </section>
       ))}

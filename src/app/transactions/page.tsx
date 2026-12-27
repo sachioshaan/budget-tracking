@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatAmount } from "@/lib/money";
@@ -88,7 +89,7 @@ export default async function TransactionsPage({
           <input className={inputClass} name="notes" placeholder="Notes" />
           <input className={inputClass} name="tags" placeholder="Tags, comma separated" list="tag-list" />
           <datalist id="tag-list">{(tags ?? []).map((t) => <option key={t.id} value={t.name} />)}</datalist>
-          <button className={`${buttonClass} self-start`}>Add</button>
+          <SubmitButton className={`${buttonClass} self-start`}>Add</SubmitButton>
         </form>
 
         <form action={addTransfer} className="flex flex-col gap-2 rounded-md border border-zinc-300 p-4 dark:border-zinc-700">
@@ -100,7 +101,7 @@ export default async function TransactionsPage({
           <input className={inputClass} type="date" name="date" defaultValue={today()} required />
           <input className={inputClass} name="notes" placeholder="Notes" />
           <p className="text-xs text-zinc-500">Not counted as income or spending. A fee is saved as a separate expense.</p>
-          <button className={`${buttonClass} self-start`}>Transfer</button>
+          <SubmitButton className={`${buttonClass} self-start`}>Transfer</SubmitButton>
         </form>
       </section>
 
@@ -144,7 +145,7 @@ export default async function TransactionsPage({
           <input className={inputClass} name="max" defaultValue={f.max !== undefined ? f.max / 100 : ""} />
         </label>
         <div className="flex items-center gap-3 sm:col-span-3">
-          <button className={buttonClass}>Apply filters</button>
+          <SubmitButton className={buttonClass}>Apply filters</SubmitButton>
           <Link className="text-xs underline" href="/transactions">This budget period ({period.label})</Link>
           <Link className="text-xs underline" href="/transactions?all=1">All time</Link>
           <a className="ml-auto text-xs underline" href={`/transactions/export?${qs({ page: "" })}`}>Export CSV</a>
