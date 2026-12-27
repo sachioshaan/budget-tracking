@@ -25,6 +25,7 @@ export default async function Home() {
           </p>
           <nav className="mt-4 flex flex-wrap gap-x-4 gap-y-2 underline">
             <Link href="/transactions">Transactions</Link>
+            <Link href="/import">Import</Link>
             <Link href="/accounts">Accounts</Link>
             <Link href="/categories">Categories</Link>
             <Link href="/tags">Tags</Link>
