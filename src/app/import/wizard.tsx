@@ -14,7 +14,7 @@ import type { ParsedStatement } from "@/lib/import/types";
 import type { CommitResult } from "./actions";
 
 type Kind = "income" | "expense" | "transfer";
-type Account = { id: string; name: string; externalRef: string | null };
+type Account = { id: string; name: string; type: string; externalRef: string | null };
 type Category = { id: string; name: string; kind: string };
 type FileEntry = { id: string; name: string; status: "parsing" | "ok" | "error"; error?: string; statement?: ParsedStatement };
 type SecState = { account: string; spec: NewAccount; override: boolean };
@@ -35,6 +35,14 @@ export function ImportWizard({
   const [result, setResult] = useState<CommitResult | null>(null);
   const [pending, start] = useTransition();
   const topRef = useRef<HTMLDivElement>(null);
+
+  // A card payment most likely goes to your only credit card; a deposit move to your only deposit account.
+  const suggestCounterpart = (description: string) => {
+    const only = (type: string) => { const m = accounts.filter((a) => a.type === type); return m.length === 1 ? m[0].id : ""; };
+    if (/KARTU KREDIT/i.test(description)) return only("credit_card");
+    if (/DEPOSITO/i.test(description)) return only("deposit");
+    return "";
+  };
 
   // ---- reading files -------------------------------------------------------------------------
   async function onFiles(list: FileList | null) {
@@ -67,7 +75,7 @@ export function ImportWizard({
             : undefined;
           newRows[`${key}:${ri}`] = {
             include: true, kind: r.kind, categoryId: r.kind === "transfer" ? "" : cat?.id ?? "",
-            merchant: r.merchant, date: r.date, counterpart: "",
+            merchant: r.merchant, date: r.date, counterpart: r.kind === "transfer" ? suggestCounterpart(r.description) : "",
           };
         });
       });
@@ -118,6 +126,13 @@ export function ImportWizard({
       const k = `${key}:${ri}`, rs = rows[k];
       return rs?.include && rs.kind === "transfer" && !partners.has(k) && !rs.counterpart ? [k] : [];
     })).length;
+  const unresolved = sections.flatMap(({ key, section }) =>
+    section.rows.flatMap((r, ri) => {
+      const k = `${key}:${ri}`, rs = rows[k];
+      return rs?.include && rs.kind === "transfer" && !partners.has(k) && !rs.counterpart ? [{ k, r, rs, label: section.label }] : [];
+    }));
+  const [bulk, setBulk] = useState("");
+  const attentionRef = useRef<HTMLDivElement>(null);
   const missingAccount = status.some((s) => {
     const st = sec[s.key];
     return s.included > 0 && (!st?.account || (st.account === NEW && !st.spec.name.trim()));
@@ -194,6 +209,45 @@ export function ImportWizard({
           {f.status !== "parsing" && <button className="ml-2 text-xs underline" onClick={() => setFiles((x) => x.filter((y) => y.id !== f.id))}>remove</button>}
         </p>
       ))}
+
+      {unresolved.length > 0 && (
+        <div ref={attentionRef} className="rounded-md border border-amber-400 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+          <p className="font-medium">{unresolved.length} transfer(s) need the other account</p>
+          <p className="mb-2 text-xs">
+            Money moved between your own accounts must be recorded on both sides so it is not counted as spending.
+            Pick where each one went or came from, or change it to income/expense. Tip: add the other bank&apos;s
+            statement to this upload and matching transfers pair up by themselves.
+          </p>
+          <div className="mb-3 flex flex-wrap items-end gap-2 rounded-md bg-white/60 p-2 dark:bg-black/30">
+            <div className="min-w-0 flex-1">
+              <AccountPicker options={groups} value={bulk} onChange={setBulk} placeholder="Same account for all…" label="Same account for all" />
+            </div>
+            <button type="button" className={buttonClass} disabled={!bulk}
+              onClick={() => setRows((r) => { const n = { ...r }; for (const u of unresolved) n[u.k] = { ...n[u.k], counterpart: bulk }; return n; })}>
+              Apply to all {unresolved.length}
+            </button>
+          </div>
+          <ul className="flex flex-col gap-3">
+            {unresolved.map(({ k, r, rs, label }) => (
+              <li key={k} className="flex flex-col gap-1 border-t border-amber-300 pt-2">
+                <div className="flex justify-between gap-2">
+                  <span className="text-xs">{rs.date} · {label}</span>
+                  <span className={r.amount > 0 ? "text-green-700" : "text-red-700"}>{formatAmount(r.amount)}</span>
+                </div>
+                <p className="break-words text-xs">{r.description}</p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="min-w-0 flex-1">
+                    <AccountPicker options={groups} value={rs.counterpart} onChange={(v) => patchRow(k, { counterpart: v })} placeholder="Other account…" label="Other account" />
+                  </div>
+                  <button type="button" className="text-xs underline" onClick={() => patchRow(k, { kind: r.amount > 0 ? "income" : "expense", categoryId: "" })}>
+                    Not a transfer: make it {r.amount > 0 ? "income" : "expense"}
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {sections.map(({ key, section, file }, si) => {
         const st = sec[key];
@@ -273,14 +327,18 @@ export function ImportWizard({
       })}
 
       {sections.length > 0 && (
-        <div className="sticky bottom-0 flex flex-wrap items-center gap-3 border-t border-zinc-300 bg-white py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] dark:border-zinc-700 dark:bg-black">
-          <button className={`${buttonClass} inline-flex items-center gap-2 bg-zinc-900 text-white disabled:opacity-60 dark:bg-white dark:text-zinc-900`} disabled={blocked} onClick={submit}>
+        <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t border-zinc-300 bg-white/95 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur dark:border-zinc-700 dark:bg-zinc-900/95">
+          <button className={`${buttonClass} inline-flex items-center gap-2 bg-zinc-900 text-white disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-zinc-900`} disabled={blocked} onClick={submit}>
             {pending ? <><Spinner /> Importing… please wait</> : `Import ${totalIncluded} rows`}
           </button>
           {result && !result.ok && <span role="alert" className="w-full rounded-md bg-red-50 p-2 text-xs text-red-700">{result.error}</span>}
-          <span className="text-xs text-zinc-500">
+          {needCounterpart > 0 && (
+            <button type="button" className="text-xs font-medium underline" onClick={() => attentionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>
+              Fix {needCounterpart} transfer(s)
+            </button>
+          )}
+          <span className="text-xs text-zinc-700 dark:text-zinc-300">
             {missingAccount ? "Choose an account for each section. " : ""}
-            {needCounterpart > 0 ? `${needCounterpart} transfer(s) need the other account, or change their type. ` : ""}
             {status.some((s) => s.included > 0 && s.needsOverride) ? "A section does not match its statement. " : ""}
           </span>
         </div>
