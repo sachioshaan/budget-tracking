@@ -62,7 +62,10 @@ export async function updateAccount(form: FormData) {
 
   const { error } = await supabase
     .from("accounts")
-    .update({ name, type, opening_balance: opening, is_shared: form.get("is_shared") === "on" })
+    .update({
+      name, type, opening_balance: opening, is_shared: form.get("is_shared") === "on",
+      external_ref: text(form, "external_ref") || null,
+    })
     .eq("id", id);
   if (error) fail(error.message);
   revalidatePath("/accounts");

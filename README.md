@@ -47,3 +47,18 @@ npm test   # builds synthetic PDFs (invented data) and parses them
 ```
 
 Real statements contain personal data. Never commit them; the tests only use generated PDFs.
+
+## Importing statements
+
+`/import` reads one or more statement PDFs in the browser (nothing is uploaded), shows every
+row for review, and saves them through the `import_commit` database function in one transaction.
+
+- Each section (a BCA pocket, a Krom pocket, a card) is mapped to an account. The statement's
+  account number is remembered on the account so the next import maps automatically.
+- Both sides of a transfer found in the same upload are linked. A transfer with no match asks for
+  the other account; the other side is created (or one of your manual entries is turned into it).
+- Re-importing a file adds nothing: every row has a fingerprint. Entries you typed by hand are
+  matched (same account, amount, within 3 days) instead of duplicated.
+- A section whose rows do not add up to the statement's closing balance is blocked unless you
+  explicitly accept the difference.
+- Past imports can be undone from the same page.

@@ -7,7 +7,7 @@ import { ACCOUNT_TYPES } from "./presets";
 
 type Account = {
   id: string; parent_id: string | null; name: string; type: string;
-  currency: string; is_shared: boolean; opening_balance: number;
+  currency: string; is_shared: boolean; opening_balance: number; external_ref: string | null;
 };
 
 const input = "rounded-md border border-zinc-300 px-2 py-1 dark:border-zinc-700 dark:bg-zinc-900";
@@ -20,7 +20,7 @@ export default async function AccountsPage({
   const { error } = await searchParams;
   const supabase = await createClient();
   const [{ data: accounts }, { data: balances }, { data: deposits }] = await Promise.all([
-    supabase.from("accounts").select("id,parent_id,name,type,currency,is_shared,opening_balance")
+    supabase.from("accounts").select("id,parent_id,name,type,currency,is_shared,opening_balance,external_ref")
       .eq("archived", false).order("created_at"),
     supabase.from("account_balances").select("account_id,balance"),
     supabase.from("deposits").select("account_id,name,principal,interest_rate_pct,maturity_date")
@@ -74,7 +74,7 @@ export default async function AccountsPage({
                 </span>
               </div>
               <div className="mt-1">
-                <AccountEditor id={a.id} name={a.name} type={a.type} isShared={a.is_shared} opening={a.opening_balance} />
+                <AccountEditor id={a.id} name={a.name} type={a.type} isShared={a.is_shared} opening={a.opening_balance} externalRef={a.external_ref} />
               </div>
               {accDeposits.length > 0 && (
                 <ul className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
@@ -97,7 +97,7 @@ export default async function AccountsPage({
                         <span>{c.name} <span className="text-xs text-zinc-500">pocket</span></span>
                         <span>{formatAmount(balance.get(c.id) ?? 0, c.currency)}</span>
                       </div>
-                      <AccountEditor id={c.id} name={c.name} type={c.type} isShared={c.is_shared} opening={c.opening_balance} />
+                      <AccountEditor id={c.id} name={c.name} type={c.type} isShared={c.is_shared} opening={c.opening_balance} externalRef={c.external_ref} />
                     </li>
                   ))}
                 </ul>
