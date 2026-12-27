@@ -1,4 +1,3 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { parseAmount } from "@/lib/money";
 import { budgetPeriod, today } from "@/lib/period";
 
@@ -38,22 +37,19 @@ export function resolveFilters(sp: RawParams, startDay: number): Filters {
   };
 }
 
-export async function tagTransactionIds(supabase: SupabaseClient, tagId: string) {
-  const { data } = await supabase
-    .from("transaction_tags").select("transaction_id").eq("tag_id", tagId).limit(10000);
-  return (data ?? []).map((r) => r.transaction_id as string);
-}
+/** Extra select text that lets a query filter by tag without sending a long list of ids. */
+export const tagJoin = (f: Filters) => (f.tag ? ",tag_filter:transaction_tags!inner(tag_id)" : "");
 
 // The query builder type is deeply generic; this helper only chains filters on it.
 /* eslint-disable @typescript-eslint/no-explicit-any */
-export function applyFilters<Q extends { [k: string]: any }>(q: Q, f: Filters, tagIds?: string[]): Q {
+export function applyFilters<Q extends { [k: string]: any }>(q: Q, f: Filters): Q {
   let r: any = q;
   if (f.from) r = r.gte("occurred_on", f.from);
   if (f.to) r = r.lte("occurred_on", f.to);
   if (f.account) r = r.eq("account_id", f.account);
   if (f.category) r = r.eq("category_id", f.category);
   if (f.kind) r = r.eq("kind", f.kind);
-  if (tagIds) r = r.in("id", tagIds.length ? tagIds : ["00000000-0000-0000-0000-000000000000"]);
+  if (f.tag) r = r.eq("tag_filter.tag_id", f.tag);
   if (f.q) {
     const s = f.q.replace(/[,()*%\\]/g, " ");
     r = r.or(`merchant.ilike.%${s}%,notes.ilike.%${s}%`);

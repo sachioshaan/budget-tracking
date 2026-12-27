@@ -62,3 +62,16 @@ row for review, and saves them through the `import_commit` database function in 
 - A section whose rows do not add up to the statement's closing balance is blocked unless you
   explicitly accept the difference.
 - Past imports can be undone from the same page.
+
+## Budgets, dashboard, income distribution
+
+- **Budgets** (`/budgets`): one limit per expense category and budget month, three types:
+  fixed (same every month), variable (a default you can change for one month), one-time (a total between two dates).
+  Spending is counted from expense transactions only; transfers never count. Each budget shows what is left and a
+  straight-line forecast from the pace so far.
+- **Dashboard** (`/`): income, spending and net for the month, budget progress and the ones heading over, top spending
+  categories, the last six months, net worth, and deposits maturing within 60 days.
+- **Income distribution** (`/allocations`): rules that move part of an income into pockets (fixed amount, percent, or
+  "the amount of a budget"). Preview, then create the transfers in one step. An income can be distributed once.
+- Run `supabase/migrations/0004_budgets_allocations.sql` for these.
+- Queries that sum many rows page through results (`src/lib/fetch-all.ts`) because Supabase returns at most 1000 rows per request.

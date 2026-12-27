@@ -8,7 +8,8 @@ import { KindCategory } from "@/components/kind-category";
 import { budgetPeriod, today } from "@/lib/period";
 import { buttonClass, inputClass } from "@/lib/form";
 import { addTransaction, addTransfer } from "./actions";
-import { applyFilters, resolveFilters, tagTransactionIds, type RawParams } from "./filters";
+import { applyFilters, resolveFilters, tagJoin, type RawParams } from "./filters";
+import { fetchAll } from "@/lib/fetch-all";
 
 const PAGE_SIZE = 50;
 
@@ -39,20 +40,21 @@ export default async function TransactionsPage({
   ]);
   const groups = accountGroups(accounts ?? []);
   const accountName = accountLabelMap(accounts ?? []);
-  const tagIds = f.tag ? await tagTransactionIds(supabase, f.tag) : undefined;
 
   const select =
-    "id,occurred_on,amount,kind,merchant,notes,transfer_id,account_id,category:categories(name),transaction_tags(tags(name))";
+    "id,occurred_on,amount,kind,merchant,notes,transfer_id,account_id,category:categories(name),transaction_tags(tags(name))" + tagJoin(f);
   const from = (f.page - 1) * PAGE_SIZE;
-  const [{ data: rows, count }, { data: sums }] = await Promise.all([
-    applyFilters(supabase.from("transactions").select(select, { count: "exact" }), f, tagIds)
+  const [{ data: rows, count }, sums] = await Promise.all([
+    applyFilters(supabase.from("transactions").select(select, { count: "exact" }), f)
       .order("occurred_on", { ascending: false }).order("created_at", { ascending: false })
       .range(from, from + PAGE_SIZE - 1),
-    applyFilters(supabase.from("transactions").select("amount,kind"), f, tagIds).range(0, 9999),
+    fetchAll<{ amount: number; kind: string }>((a, b) =>
+      applyFilters(supabase.from("transactions").select("amount,kind" + tagJoin(f)), f)
+        .order("occurred_on").order("id").range(a, b)),
   ]);
 
   let income = 0, expense = 0;
-  for (const s of sums ?? []) {
+  for (const s of sums) {
     if (s.kind === "income") income += Number(s.amount);
     if (s.kind === "expense") expense += -Number(s.amount);
   }
