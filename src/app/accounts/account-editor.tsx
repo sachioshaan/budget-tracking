@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import { deleteAccount, archiveAccount, updateAccount } from "./actions";
 import { ACCOUNT_TYPES } from "./presets";
 
@@ -36,19 +37,19 @@ export function AccountEditor({ id, name, type, isShared, opening, externalRef }
           <label className="flex items-center gap-2 text-xs">
             <input type="checkbox" name="is_shared" defaultChecked={isShared} /> Shared with household
           </label>
-          <button className="self-start rounded-md border border-zinc-300 px-3 py-1 text-sm dark:border-zinc-700">Save</button>
+          <SubmitButton className="self-start rounded-md border border-zinc-300 px-3 py-1 text-sm dark:border-zinc-700">Save</SubmitButton>
         </form>
         <div className="flex gap-4 text-xs">
           <form action={archiveAccount}>
             <input type="hidden" name="id" value={id} />
-            <button className="underline">Archive</button>
+            <SubmitButton className="underline">Archive</SubmitButton>
           </form>
           <details>
             <summary className="cursor-pointer text-red-600 underline">Delete</summary>
             <form action={deleteAccount} className="mt-1">
               <input type="hidden" name="id" value={id} />
               <p className="mb-1">Permanently delete {name}? Only works if it has no pockets or transactions.</p>
-              <button className="rounded-md bg-red-600 px-2 py-1 text-white">Yes, delete</button>
+              <SubmitButton className="rounded-md bg-red-600 px-2 py-1 text-white">Yes, delete</SubmitButton>
             </form>
           </details>
         </div>

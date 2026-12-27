@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { buttonClass, inputClass } from "@/lib/form";
@@ -32,14 +33,14 @@ export default async function TagsPage({
               <input type="hidden" name="id" value={t.id} />
               <input className={`${inputClass} flex-1`} name="name" defaultValue={t.name} aria-label="Tag name" />
               <span className="self-center text-xs text-zinc-500">{used.get(t.id) ?? 0} uses</span>
-              <button className="text-xs underline">Rename</button>
+              <SubmitButton className="text-xs underline">Rename</SubmitButton>
             </form>
             <details>
               <summary className="cursor-pointer text-xs text-red-600 underline">Delete</summary>
               <form action={deleteTag} className="mt-1">
                 <input type="hidden" name="id" value={t.id} />
                 <p className="mb-1 text-xs">Remove #{t.name} from {used.get(t.id) ?? 0} transaction(s)? The transactions stay.</p>
-                <button className="rounded-md bg-red-600 px-2 py-1 text-xs text-white">Yes, delete</button>
+                <SubmitButton className="rounded-md bg-red-600 px-2 py-1 text-xs text-white">Yes, delete</SubmitButton>
               </form>
             </details>
           </li>
@@ -49,7 +50,7 @@ export default async function TagsPage({
 
       <form action={addTag} className="flex gap-2">
         <input className={`${inputClass} flex-1`} name="name" placeholder="New tag (e.g. vacation)" required />
-        <button className={buttonClass}>Add</button>
+        <SubmitButton className={buttonClass}>Add</SubmitButton>
       </form>
     </main>
   );

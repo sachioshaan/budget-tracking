@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { buttonClass, inputClass } from "@/lib/form";
@@ -48,7 +49,7 @@ export default async function SettingsPage({
           <p className="text-xs text-zinc-500">
             Currency: {household.currency}. Each account has its own currency on the Accounts page.
           </p>
-          <button className={`${buttonClass} self-start`}>Save</button>
+          <SubmitButton className={`${buttonClass} self-start`}>Save</SubmitButton>
         </form>
       </section>
 
@@ -63,7 +64,7 @@ export default async function SettingsPage({
                   <summary className="cursor-pointer text-xs text-red-600 underline">Remove</summary>
                   <form action={removeMember} className="mt-1">
                     <input type="hidden" name="user_id" value={m.user_id} />
-                    <button className="rounded-md bg-red-600 px-2 py-1 text-xs text-white">Yes, remove</button>
+                    <SubmitButton className="rounded-md bg-red-600 px-2 py-1 text-xs text-white">Yes, remove</SubmitButton>
                   </form>
                 </details>
               )}
@@ -71,7 +72,7 @@ export default async function SettingsPage({
                 <details>
                   <summary className="cursor-pointer text-xs text-red-600 underline">Leave</summary>
                   <form action={leaveHousehold} className="mt-1">
-                    <button className="rounded-md bg-red-600 px-2 py-1 text-xs text-white">Yes, leave</button>
+                    <SubmitButton className="rounded-md bg-red-600 px-2 py-1 text-xs text-white">Yes, leave</SubmitButton>
                   </form>
                 </details>
               )}
@@ -93,14 +94,14 @@ export default async function SettingsPage({
               <span className="text-xs text-zinc-500">expires {new Date(i.expires_at).toLocaleDateString("en-CA")}</span>
               <form action={revokeInvite}>
                 <input type="hidden" name="code" value={i.code} />
-                <button className="text-xs text-red-600 underline">Revoke</button>
+                <SubmitButton className="text-xs text-red-600 underline">Revoke</SubmitButton>
               </form>
             </li>
           ))}
           {(invites ?? []).length === 0 && <li className="text-sm text-zinc-500">No active invites.</li>}
         </ul>
         <form action={createInvite}>
-          <button className={buttonClass}>Create invite code</button>
+          <SubmitButton className={buttonClass}>Create invite code</SubmitButton>
         </form>
       </section>
     </main>

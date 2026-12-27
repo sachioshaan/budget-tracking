@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { parseAmount } from "@/lib/money";
 import { ACCOUNT_TYPES, type AccountType } from "@/app/accounts/presets";
-import { validatePayload, type NewAccount, type WizardPayload } from "@/lib/import/commit";
+import { activeSections, validatePayload, type NewAccount, type WizardPayload } from "@/lib/import/commit";
 
 export type CommitResult =
   | { ok: true; summary: Record<string, number | string> }
@@ -22,10 +22,7 @@ export async function commitImport(payload: WizardPayload): Promise<CommitResult
     const hid = hh.id as string;
 
     // Only sections with at least one row to import take part.
-    const sections = payload.sections
-      .map((s) => ({ ...s, rows: s.rows.filter((r) => r.include) }))
-      .filter((s) => s.rows.length > 0);
-    if (sections.length === 0) return { ok: false, error: "No rows selected" };
+    const sections = activeSections(payload).map((s) => ({ ...s, rows: s.rows.filter((r) => r.include) }));
 
     // Categories must match the row type.
     const catIds = [...new Set(sections.flatMap((s) => s.rows.map((r) => r.categoryId)).filter(Boolean))] as string[];

@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatAmount } from "@/lib/money";
@@ -89,14 +90,14 @@ export default async function DepositsPage({
                   <form action={updateDeposit} className="flex flex-col gap-2">
                     <input type="hidden" name="id" value={d.id} />
                     <Fields d={d} />
-                    <button className={`${buttonClass} self-start`}>Save</button>
+                    <SubmitButton className={`${buttonClass} self-start`}>Save</SubmitButton>
                   </form>
                   <details>
                     <summary className="cursor-pointer text-xs text-red-600 underline">Delete</summary>
                     <form action={deleteDeposit} className="mt-1">
                       <input type="hidden" name="id" value={d.id} />
                       <p className="mb-1 text-xs">Delete {d.name}? This removes the deposit details only, not any account balance.</p>
-                      <button className="rounded-md bg-red-600 px-2 py-1 text-xs text-white">Yes, delete</button>
+                      <SubmitButton className="rounded-md bg-red-600 px-2 py-1 text-xs text-white">Yes, delete</SubmitButton>
                     </form>
                   </details>
                 </div>
@@ -113,7 +114,7 @@ export default async function DepositsPage({
           <AccountField name="account_id" options={groups} placeholder="Choose account" required defaultType="deposit" />
         </label>
         <Fields />
-        <button className={`${buttonClass} self-start`}>Add</button>
+        <SubmitButton className={`${buttonClass} self-start`}>Add</SubmitButton>
       </form>
     </main>
   );

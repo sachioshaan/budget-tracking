@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatAmount } from "@/lib/money";
@@ -121,7 +122,7 @@ export default async function AccountsPage({
         <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" name="is_shared" defaultChecked /> Shared with household
         </label>
-        <button className="rounded-md border border-zinc-300 px-3 py-2 dark:border-zinc-700">Add</button>
+        <SubmitButton className="rounded-md border border-zinc-300 px-3 py-2 dark:border-zinc-700">Add</SubmitButton>
       </form>
     </main>
   );

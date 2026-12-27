@@ -1,3 +1,4 @@
+import { SubmitButton } from "@/components/submit-button";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { accountGroups } from "@/lib/ledger";
@@ -52,7 +53,7 @@ export default async function ImportPage() {
                     Removes everything this import added, including the other side of its transfers.
                     Entries you made by hand and only matched are kept.
                   </p>
-                  <button className={`${buttonClass} text-red-600`}>Yes, undo this import</button>
+                  <SubmitButton className={`${buttonClass} text-red-600`}>Yes, undo this import</SubmitButton>
                 </form>
               </details>
             </li>
