@@ -61,8 +61,8 @@ export default async function AccountsPage({
           const accDeposits = (deposits ?? []).filter((d) => d.account_id === a.id);
           return (
             <li key={a.id} className="rounded-md border border-zinc-300 p-4 dark:border-zinc-700">
-              <div className="flex items-baseline justify-between">
-                <h2 className="font-medium">
+              <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <h2 className="min-w-0 break-words font-medium">
                   {a.name}{" "}
                   <span className="text-xs text-zinc-500">
                     {a.type.replace("_", " ")}{a.is_shared ? "" : " · personal"}
@@ -72,6 +72,9 @@ export default async function AccountsPage({
                   {children.length > 0 && <span className="mr-1 text-xs font-normal text-zinc-500">total</span>}
                   {formatAmount(total, a.currency)}
                 </span>
+              </div>
+              <div className="mt-1">
+                <AccountEditor id={a.id} name={a.name} type={a.type} isShared={a.is_shared} opening={a.opening_balance} />
               </div>
               {accDeposits.length > 0 && (
                 <ul className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
@@ -99,9 +102,6 @@ export default async function AccountsPage({
                   ))}
                 </ul>
               )}
-              <div className="mt-2">
-                <AccountEditor id={a.id} name={a.name} type={a.type} isShared={a.is_shared} opening={a.opening_balance} />
-              </div>
             </li>
           );
         })}

@@ -88,7 +88,7 @@ export default async function SettingsPage({
         </p>
         <ul className="mb-2 flex flex-col gap-1">
           {(invites ?? []).map((i) => (
-            <li key={i.code} className="flex items-center justify-between text-sm">
+            <li key={i.code} className="flex flex-wrap items-center justify-between gap-2 text-sm">
               <code className="select-all rounded bg-zinc-100 px-2 py-1 dark:bg-zinc-800">{i.code}</code>
               <span className="text-xs text-zinc-500">expires {new Date(i.expires_at).toLocaleDateString("en-CA")}</span>
               <form action={revokeInvite}>
