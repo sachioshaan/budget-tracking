@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { accountLabels } from "@/lib/ledger";
+import { accountLabelMap, accountLabels } from "@/lib/ledger";
 import { buttonClass, inputClass } from "@/lib/form";
 import { deleteTransaction, updateTransaction } from "../actions";
 
@@ -30,9 +30,9 @@ export default async function TransactionPage({
   let counterpart: string | null = null;
   if (isTransfer) {
     const { data: other } = await supabase
-      .from("transactions").select("account:accounts(name)")
+      .from("transactions").select("account_id")
       .eq("transfer_id", t.transfer_id).neq("id", t.id).maybeSingle();
-    counterpart = (other?.account as unknown as { name: string } | null)?.name ?? null;
+    counterpart = other ? (accountLabelMap(accounts ?? []).get(other.account_id) ?? null) : null;
   }
   const tagNames = ((t.transaction_tags ?? []) as unknown as { tags: { name: string } | null }[])
     .map((x) => x.tags?.name).filter(Boolean).join(", ");

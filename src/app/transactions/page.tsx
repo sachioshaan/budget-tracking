@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatAmount } from "@/lib/money";
-import { accountLabels } from "@/lib/ledger";
+import { accountLabelMap, accountLabels } from "@/lib/ledger";
 import { budgetPeriod, today } from "@/lib/period";
 import { buttonClass, inputClass } from "@/lib/form";
 import { addTransaction, addTransfer } from "./actions";
@@ -12,7 +12,7 @@ const PAGE_SIZE = 50;
 type Row = {
   id: string; occurred_on: string; amount: number; kind: string;
   merchant: string | null; notes: string | null; transfer_id: string | null;
-  account: { name: string } | null; category: { name: string } | null;
+  account_id: string; category: { name: string } | null;
   transaction_tags: { tags: { name: string } | null }[];
 };
 
@@ -35,10 +35,11 @@ export default async function TransactionsPage({
     supabase.from("tags").select("id,name").order("name"),
   ]);
   const accountOptions = accountLabels(accounts ?? []);
+  const accountName = accountLabelMap(accounts ?? []);
   const tagIds = f.tag ? await tagTransactionIds(supabase, f.tag) : undefined;
 
   const select =
-    "id,occurred_on,amount,kind,merchant,notes,transfer_id,account:accounts(name),category:categories(name),transaction_tags(tags(name))";
+    "id,occurred_on,amount,kind,merchant,notes,transfer_id,account_id,category:categories(name),transaction_tags(tags(name))";
   const from = (f.page - 1) * PAGE_SIZE;
   const [{ data: rows, count }, { data: sums }] = await Promise.all([
     applyFilters(supabase.from("transactions").select(select, { count: "exact" }), f, tagIds)
@@ -183,15 +184,15 @@ export default async function TransactionsPage({
           return (
             <li key={t.id}>
               <Link href={`/transactions/${t.id}`} className="flex items-start justify-between gap-3 py-2 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-900">
-                <span className="flex flex-col">
+                <span className="flex min-w-0 flex-col break-words">
                   <span>{t.kind === "transfer" ? (t.notes || "Transfer") : (t.merchant || t.category?.name || "Transaction")}</span>
                   <span className="text-xs text-zinc-500">
-                    {t.occurred_on} · {t.account?.name}
+                    {t.occurred_on} · {accountName.get(t.account_id)}
                     {t.kind === "transfer" ? " · transfer" : t.category ? ` · ${t.category.name}` : " · uncategorized"}
                     {tagNames.length ? ` · ${tagNames.map((n) => `#${n}`).join(" ")}` : ""}
                   </span>
                 </span>
-                <span className={t.kind === "income" ? "text-green-700" : t.kind === "expense" ? "text-red-700" : "text-zinc-600"}>
+                <span className={`shrink-0 ${t.kind === "income" ? "text-green-700" : t.kind === "expense" ? "text-red-700" : "text-zinc-600"}`}>
                   {formatAmount(Number(t.amount))}
                 </span>
               </Link>

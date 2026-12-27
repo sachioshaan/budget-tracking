@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatAmount } from "@/lib/money";
+import { accountLabelMap, accountLabels } from "@/lib/ledger";
 import { buttonClass, inputClass } from "@/lib/form";
 import { addDeposit, deleteDeposit, updateDeposit } from "./actions";
 
@@ -47,9 +48,10 @@ export default async function DepositsPage({
     supabase.from("deposits")
       .select("id,account_id,name,principal,interest_rate_pct,start_date,maturity_date,auto_renew,status")
       .order("maturity_date"),
-    supabase.from("accounts").select("id,name,type").eq("archived", false).order("name"),
+    supabase.from("accounts").select("id,name,parent_id").eq("archived", false).order("name"),
   ]);
-  const accountName = new Map((accounts ?? []).map((a) => [a.id as string, a.name as string]));
+  const accountName = accountLabelMap(accounts ?? []);
+  const accountOptions = accountLabels(accounts ?? []);
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
   const daysLeft = (d: string) =>
     Math.round((Date.parse(d) - Date.parse(today)) / 86_400_000);
@@ -109,7 +111,7 @@ export default async function DepositsPage({
         <label className="flex flex-col text-xs">Account
           <select className={inputClass} name="account_id" required defaultValue="">
             <option value="" disabled>Choose account</option>
-            {(accounts ?? []).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            {accountOptions.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
           </select>
         </label>
         <Fields />
