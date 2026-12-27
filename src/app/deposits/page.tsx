@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatAmount } from "@/lib/money";
-import { accountLabelMap, accountLabels } from "@/lib/ledger";
+import { accountGroups, accountLabelMap } from "@/lib/ledger";
+import { AccountField } from "@/components/account-field";
 import { buttonClass, inputClass } from "@/lib/form";
 import { addDeposit, deleteDeposit, updateDeposit } from "./actions";
 
@@ -51,7 +52,7 @@ export default async function DepositsPage({
     supabase.from("accounts").select("id,name,parent_id").eq("archived", false).order("name"),
   ]);
   const accountName = accountLabelMap(accounts ?? []);
-  const accountOptions = accountLabels(accounts ?? []);
+  const groups = accountGroups(accounts ?? []);
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Jakarta" });
   const daysLeft = (d: string) =>
     Math.round((Date.parse(d) - Date.parse(today)) / 86_400_000);
@@ -109,10 +110,7 @@ export default async function DepositsPage({
       <form action={addDeposit} className="flex flex-col gap-2 rounded-md border border-zinc-300 p-4 dark:border-zinc-700">
         <h2 className="font-medium">Add deposit</h2>
         <label className="flex flex-col text-xs">Account
-          <select className={inputClass} name="account_id" required defaultValue="">
-            <option value="" disabled>Choose account</option>
-            {accountOptions.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
-          </select>
+          <AccountField name="account_id" options={groups} placeholder="Choose account" required defaultType="deposit" />
         </label>
         <Fields />
         <button className={`${buttonClass} self-start`}>Add</button>
