@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { parseAmount } from "@/lib/money";
 import { failTo, text } from "@/lib/form";
+import { resolveAccountId } from "@/lib/accounts";
 
 const fail = (m: string) => failTo("/transactions", m);
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -16,6 +17,16 @@ async function context() {
   if (!data) fail("No household found");
   const { data: user } = await supabase.auth.getUser();
   return { supabase, hid: data!.id as string, uid: user.user?.id };
+}
+
+/** A category must match the transaction type (no income category on an expense). */
+async function checkCategory(
+  supabase: SupabaseClient, categoryId: string | null, kind: string, fail: (m: string) => never,
+) {
+  if (!categoryId) return;
+  const { data } = await supabase.from("categories").select("kind").eq("id", categoryId).maybeSingle();
+  if (!data) fail("Category not found");
+  if (data!.kind !== kind) fail(`That category is for ${data!.kind}, not ${kind}`);
 }
 
 function readCommon(form: FormData) {
@@ -45,13 +56,14 @@ export async function addTransaction(form: FormData) {
   const kind = text(form, "kind");
   if (kind !== "income" && kind !== "expense") fail("Choose income or expense");
   const { date, amount } = readCommon(form);
-  const account_id = text(form, "account_id");
-  if (!account_id) fail("Choose an account");
+  const categoryId = text(form, "category_id") || null;
+  await checkCategory(supabase, categoryId, kind, fail);
+  const account_id = await resolveAccountId(supabase, hid, uid, form, "account_id", fail);
 
   const { data, error } = await supabase.from("transactions").insert({
     household_id: hid, account_id, occurred_on: date, kind,
     amount: kind === "expense" ? -amount : amount,
-    category_id: text(form, "category_id") || null,
+    category_id: categoryId,
     merchant: text(form, "merchant") || null,
     notes: text(form, "notes") || null,
     created_by: uid,
@@ -63,10 +75,9 @@ export async function addTransaction(form: FormData) {
 
 export async function addTransfer(form: FormData) {
   const { supabase, hid, uid } = await context();
-  const from = text(form, "from_id");
-  const to = text(form, "to_id");
   const { date, amount } = readCommon(form);
-  if (!from || !to) fail("Choose both accounts");
+  const from = await resolveAccountId(supabase, hid, uid, form, "from_id", fail);
+  const to = await resolveAccountId(supabase, hid, uid, form, "to_id", fail);
   if (from === to) fail("Choose two different accounts");
 
   const { error } = await supabase.rpc("create_transfer", {
@@ -90,7 +101,7 @@ export async function addTransfer(form: FormData) {
 }
 
 export async function updateTransaction(form: FormData) {
-  const { supabase, hid } = await context();
+  const { supabase, hid, uid } = await context();
   const id = text(form, "id");
   const back = `/transactions/${id}`;
   const { date, amount } = readCommon(form);
@@ -110,10 +121,14 @@ export async function updateTransaction(form: FormData) {
   } else {
     const kind = text(form, "kind");
     if (kind !== "income" && kind !== "expense") failTo(back, "Choose income or expense");
+    const failBack = (m: string): never => failTo(back, m);
+    const categoryId = text(form, "category_id") || null;
+    await checkCategory(supabase, categoryId, kind, failBack);
+    const accountId = await resolveAccountId(supabase, hid, uid, form, "account_id", failBack);
     const { error } = await supabase.from("transactions").update({
       kind, occurred_on: date, amount: kind === "expense" ? -amount : amount,
-      account_id: text(form, "account_id") || undefined,
-      category_id: text(form, "category_id") || null,
+      account_id: accountId,
+      category_id: categoryId,
       merchant: text(form, "merchant") || null,
       notes: text(form, "notes") || null,
       needs_review: false,

@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatAmount } from "@/lib/money";
-import { accountLabelMap, accountLabels } from "@/lib/ledger";
+import { accountGroups, accountLabelMap } from "@/lib/ledger";
+import { AccountField } from "@/components/account-field";
+import { KindCategory } from "@/components/kind-category";
 import { budgetPeriod, today } from "@/lib/period";
 import { buttonClass, inputClass } from "@/lib/form";
 import { addTransaction, addTransfer } from "./actions";
@@ -34,7 +36,7 @@ export default async function TransactionsPage({
     supabase.from("categories").select("id,name,kind").eq("archived", false).order("name"),
     supabase.from("tags").select("id,name").order("name"),
   ]);
-  const accountOptions = accountLabels(accounts ?? []);
+  const groups = accountGroups(accounts ?? []);
   const accountName = accountLabelMap(accounts ?? []);
   const tagIds = f.tag ? await tagTransactionIds(supabase, f.tag) : undefined;
 
@@ -67,22 +69,6 @@ export default async function TransactionsPage({
     return p.toString();
   };
 
-  const expenseCats = (categories ?? []).filter((c) => c.kind === "expense");
-  const incomeCats = (categories ?? []).filter((c) => c.kind === "income");
-  const categorySelect = () => (
-    <select className={inputClass} name="category_id" defaultValue="">
-      <option value="">No category</option>
-      <optgroup label="Expense">{expenseCats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>
-      <optgroup label="Income">{incomeCats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>
-    </select>
-  );
-  const accountSelect = (name: string) => (
-    <select className={inputClass} name={name} required defaultValue="">
-      <option value="" disabled>Account</option>
-      {accountOptions.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
-    </select>
-  );
-
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-6">
       <header className="flex items-center justify-between">
@@ -94,13 +80,9 @@ export default async function TransactionsPage({
       <section className="grid gap-4 sm:grid-cols-2">
         <form action={addTransaction} className="flex flex-col gap-2 rounded-md border border-zinc-300 p-4 dark:border-zinc-700">
           <h2 className="font-medium">Add income or expense</h2>
-          <div className="flex gap-4 text-sm">
-            <label><input type="radio" name="kind" value="expense" defaultChecked /> Expense</label>
-            <label><input type="radio" name="kind" value="income" /> Income</label>
-          </div>
           <input className={inputClass} name="amount" placeholder="Amount (e.g. 25.000)" inputMode="decimal" required />
-          {accountSelect("account_id")}
-          {categorySelect()}
+          <KindCategory categories={categories ?? []} />
+          <AccountField name="account_id" options={groups} required />
           <input className={inputClass} name="merchant" placeholder="Merchant or payee" />
           <input className={inputClass} type="date" name="date" defaultValue={today()} required />
           <input className={inputClass} name="notes" placeholder="Notes" />
@@ -111,8 +93,8 @@ export default async function TransactionsPage({
 
         <form action={addTransfer} className="flex flex-col gap-2 rounded-md border border-zinc-300 p-4 dark:border-zinc-700">
           <h2 className="font-medium">Transfer between accounts</h2>
-          {accountSelect("from_id")}
-          {accountSelect("to_id")}
+          <AccountField name="from_id" options={groups} placeholder="From account" required />
+          <AccountField name="to_id" options={groups} placeholder="To account" required />
           <input className={inputClass} name="amount" placeholder="Amount" inputMode="decimal" required />
           <input className={inputClass} name="fee" placeholder="Fee, if any (e.g. 2.500)" inputMode="decimal" />
           <input className={inputClass} type="date" name="date" defaultValue={today()} required />
@@ -133,10 +115,7 @@ export default async function TransactionsPage({
           <input className={inputClass} name="q" defaultValue={f.q ?? ""} placeholder="Merchant or notes" />
         </label>
         <label className="flex flex-col text-xs">Account
-          <select className={inputClass} name="account" defaultValue={f.account ?? ""}>
-            <option value="">All</option>
-            {accountOptions.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
-          </select>
+          <AccountField name="account" options={groups} allowNew={false} allLabel="All" defaultValue={f.account ?? ""} />
         </label>
         <label className="flex flex-col text-xs">Category
           <select className={inputClass} name="category" defaultValue={f.category ?? ""}>
