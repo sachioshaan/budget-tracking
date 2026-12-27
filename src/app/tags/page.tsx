@@ -1,0 +1,56 @@
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/server";
+import { buttonClass, inputClass } from "@/lib/form";
+import { addTag, deleteTag, renameTag } from "./actions";
+
+export default async function TagsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ error?: string }>;
+}) {
+  const { error } = await searchParams;
+  const supabase = await createClient();
+  const [{ data: tags }, { data: usage }] = await Promise.all([
+    supabase.from("tags").select("id,name").order("name"),
+    supabase.from("transaction_tags").select("tag_id").limit(10000),
+  ]);
+  const used = new Map<string, number>();
+  for (const u of usage ?? []) used.set(u.tag_id, (used.get(u.tag_id) ?? 0) + 1);
+
+  return (
+    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 p-6">
+      <header className="flex items-center justify-between">
+        <h1 className="text-2xl font-semibold">Tags</h1>
+        <Link href="/" className="text-sm underline">Home</Link>
+      </header>
+      {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+
+      <ul className="flex flex-col gap-2">
+        {(tags ?? []).map((t) => (
+          <li key={t.id} className="flex items-center gap-2">
+            <form action={renameTag} className="flex flex-1 gap-2">
+              <input type="hidden" name="id" value={t.id} />
+              <input className={`${inputClass} flex-1`} name="name" defaultValue={t.name} aria-label="Tag name" />
+              <span className="self-center text-xs text-zinc-500">{used.get(t.id) ?? 0} uses</span>
+              <button className="text-xs underline">Rename</button>
+            </form>
+            <details>
+              <summary className="cursor-pointer text-xs text-red-600 underline">Delete</summary>
+              <form action={deleteTag} className="mt-1">
+                <input type="hidden" name="id" value={t.id} />
+                <p className="mb-1 text-xs">Remove #{t.name} from {used.get(t.id) ?? 0} transaction(s)? The transactions stay.</p>
+                <button className="rounded-md bg-red-600 px-2 py-1 text-xs text-white">Yes, delete</button>
+              </form>
+            </details>
+          </li>
+        ))}
+        {(tags ?? []).length === 0 && <li className="text-sm text-zinc-500">No tags yet. Add one here or while entering a transaction.</li>}
+      </ul>
+
+      <form action={addTag} className="flex gap-2">
+        <input className={`${inputClass} flex-1`} name="name" placeholder="New tag (e.g. vacation)" required />
+        <button className={buttonClass}>Add</button>
+      </form>
+    </main>
+  );
+}
