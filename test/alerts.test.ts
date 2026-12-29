@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { makeT } from "../src/lib/i18n/core.ts";
 import { buildAlerts } from "../src/lib/alerts.ts";
 import { buildLines, type Budget, type Period } from "../src/lib/budget.ts";
 
@@ -13,7 +14,7 @@ test("budget alerts: over, near the limit, heading over, and fine", () => {
   const lines = named(buildLines(
     [b("over", 100_00), b("near", 100_00), b("pace", 100_00), b("fine", 100_00)], [],
     [exp("over", 120_00), exp("near", 85_00), exp("pace", 40_00), exp("fine", 5_00)], P, "2027-01-04"));
-  const alerts = buildAlerts({ lines, thresholdPct: 80, dueRules: [], deposits: [], goals: [], today: "2027-01-04", money });
+  const alerts = buildAlerts({ lines, thresholdPct: 80, dueRules: [], deposits: [], goals: [], today: "2027-01-04", money, t: makeT(null) });
   const by = (id: string) => alerts.find((a) => a.id.endsWith(id));
   assert.equal(by("over")?.severity, "high");
   assert.equal(by("near")?.severity, "medium");
@@ -25,13 +26,13 @@ test("budget alerts: over, near the limit, heading over, and fine", () => {
 
 test("the warning threshold is yours to set", () => {
   const lines = named(buildLines([b("x", 100_00)], [], [exp("x", 60_00)], P, "2027-01-24"));
-  assert.equal(buildAlerts({ lines, thresholdPct: 80, dueRules: [], deposits: [], goals: [], today: "2027-01-24", money }).length, 0);
-  assert.equal(buildAlerts({ lines, thresholdPct: 50, dueRules: [], deposits: [], goals: [], today: "2027-01-24", money }).length, 1);
+  assert.equal(buildAlerts({ lines, thresholdPct: 80, dueRules: [], deposits: [], goals: [], today: "2027-01-24", money, t: makeT(null) }).length, 0);
+  assert.equal(buildAlerts({ lines, thresholdPct: 50, dueRules: [], deposits: [], goals: [], today: "2027-01-24", money, t: makeT(null) }).length, 1);
 });
 
 test("recurring items, deposits and goals", () => {
   const alerts = buildAlerts({
-    lines: [], thresholdPct: 80, today: "2027-01-04", money,
+    lines: [], thresholdPct: 80, today: "2027-01-04", money, t: makeT(null),
     dueRules: [{ id: "r1", name: "Netflix" }],
     deposits: [{ name: "Soon", maturity_date: "2027-01-08" }, { name: "Late", maturity_date: "2027-01-01" }, { name: "Far", maturity_date: "2027-03-01" }],
     goals: [

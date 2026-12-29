@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { syncOfflineEntry, type OfflineEntry } from "@/app/offline-sync/actions";
+import { useT } from "@/components/i18n-provider";
 
 export const QUEUE_KEY = "bt-queue";
 
@@ -13,6 +14,7 @@ function readQueue(): OfflineEntry[] {
 /** Sends entries that were typed offline once the phone is back online. */
 export function SyncOfflineQueue() {
   const router = useRouter();
+  const tr = useT();
   const busy = useRef(false);
   const [message, setMessage] = useState("");
 
@@ -32,11 +34,11 @@ export function SyncOfflineQueue() {
     }
     busy.current = false;
     if (sent || dropped) {
-      setMessage(`${sent} offline entr${sent === 1 ? "y" : "ies"} saved${dropped ? `, ${dropped} could not be saved` : ""}.`);
+      setMessage(`${tr(sent === 1 ? "{n} offline entry saved" : "{n} offline entries saved", { n: sent })}${dropped ? `, ${tr("{n} could not be saved", { n: dropped })}` : ""}.`);
       router.refresh();
       setTimeout(() => setMessage(""), 6000);
     }
-  }, [router]);
+  }, [router, tr]);
 
   useEffect(() => {
     const first = setTimeout(() => void flush(), 0);

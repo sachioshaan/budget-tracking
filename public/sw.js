@@ -1,6 +1,6 @@
 // Keeps the app's own files available and shows an offline page with a small add form when the
 // network is down. Pages with your data are never stored by this worker.
-const VERSION = "v1";
+const VERSION = "v2";
 const CACHE = `budget-${VERSION}`;
 const PRECACHE = ["/offline.html", "/pwa-icon/192", "/pwa-icon/512"];
 

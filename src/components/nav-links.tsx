@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { isActive, NAV_GROUPS } from "@/lib/nav";
+import { useT } from "@/components/i18n-provider";
 
 const base = "block rounded-md px-3 py-2 text-sm";
 const on = "bg-zinc-900 font-medium text-white dark:bg-white dark:text-zinc-900";
@@ -11,15 +12,16 @@ const off = "text-zinc-700 hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zi
 /** Desktop sidebar links with the current page highlighted. */
 export function SidebarLinks() {
   const pathname = usePathname();
+  const tr = useT();
   return (
     <>
       {NAV_GROUPS.map((g) => (
         <div key={g.title} className="mb-4">
-          <p className="mb-1 px-3 text-xs font-medium uppercase tracking-wide text-zinc-500">{g.title}</p>
+          <p className="mb-1 px-3 text-xs font-medium uppercase tracking-wide text-zinc-500">{tr(g.title)}</p>
           {g.items.map((i) => (
             <Link key={i.href} href={i.href} aria-current={isActive(pathname, i.href) ? "page" : undefined}
               className={`${base} ${isActive(pathname, i.href) ? on : off}`}>
-              {i.label}
+              {tr(i.label)}
             </Link>
           ))}
         </div>
@@ -38,9 +40,10 @@ const TABS = [
 
 /** Phone bottom bar. The middle button jumps to quick add. */
 export function BottomTabs() {
+  const tr = useT();
   const pathname = usePathname();
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 border-t border-zinc-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden dark:border-zinc-800 dark:bg-zinc-950/95">
+    <nav aria-label={tr("Main")} className="fixed inset-x-0 bottom-0 z-20 border-t border-zinc-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden dark:border-zinc-800 dark:bg-zinc-950/95">
       <ul className="mx-auto grid max-w-md grid-cols-5">
         {TABS.map((t) => {
           const active = !t.primary && isActive(pathname, t.href);
@@ -51,7 +54,7 @@ export function BottomTabs() {
                 <span className={`grid h-8 w-8 place-items-center ${t.primary ? "rounded-full bg-zinc-900 text-white dark:bg-white dark:text-zinc-900" : ""}`}>
                   <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={t.icon} /></svg>
                 </span>
-                {t.label}
+                {tr(t.label)}
               </Link>
             </li>
           );

@@ -5,11 +5,12 @@ import { loadGoals } from "./goal-data.ts";
 import { dueOccurrences, type Frequency } from "./recurring.ts";
 import { budgetPeriod } from "./period.ts";
 import { formatAmount } from "./money.ts";
+import type { T } from "./i18n/core.ts";
 
 const DAY = 86_400_000;
 
 /** Everything that needs attention today. */
-export async function loadAlerts(supabase: SupabaseClient, today: string): Promise<{ alerts: Alert[]; thresholdPct: number }> {
+export async function loadAlerts(supabase: SupabaseClient, today: string, t: T): Promise<{ alerts: Alert[]; thresholdPct: number }> {
   const { data: hh } = await supabase.from("households").select("month_start_day,alert_threshold_pct").limit(1).single();
   if (!hh) return { alerts: [], thresholdPct: 80 };
   const period = budgetPeriod(today, hh.month_start_day);
@@ -22,7 +23,7 @@ export async function loadAlerts(supabase: SupabaseClient, today: string): Promi
     supabase.from("deposits").select("name,maturity_date").eq("status", "active").lte("maturity_date", horizon),
   ]);
   const alerts = buildAlerts({
-    lines: view.lines, thresholdPct: hh.alert_threshold_pct, today, money: formatAmount,
+    lines: view.lines, thresholdPct: hh.alert_threshold_pct, today, money: formatAmount, t,
     dueRules: (rules ?? []).filter((r) => dueOccurrences({ ...r, frequency: r.frequency as Frequency }, today, 1).length > 0),
     deposits: deposits ?? [],
     goals: goals.filter((g) => !g.archived),

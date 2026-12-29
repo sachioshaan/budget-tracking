@@ -13,6 +13,7 @@ import { pairTransfers } from "@/lib/import/pair";
 import { categoryFor, type CategoryRule } from "@/lib/categorize";
 import type { ParsedStatement } from "@/lib/import/types";
 import type { CommitResult } from "./actions";
+import { useT } from "@/components/i18n-provider";
 
 type Kind = "income" | "expense" | "transfer";
 type Account = { id: string; name: string; type: string; externalRef: string | null };
@@ -30,6 +31,7 @@ export function ImportWizard({
   groups: AccountGroups; accounts: Account[]; categories: Category[]; rules: CategoryRule[];
   commit: (p: WizardPayload) => Promise<CommitResult>;
 }) {
+  const tr = useT();
   const [files, setFiles] = useState<FileEntry[]>([]);
   const [sec, setSec] = useState<Record<string, SecState>>({});
   const [rows, setRows] = useState<Record<string, RowState>>({});
@@ -54,7 +56,7 @@ export function ImportWizard({
       const id = `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
       setFiles((f) => [...f, { id, name: file.name, status: "parsing" }]);
       const res = await readStatementFile(file, (name, wrong) =>
-        window.prompt(wrong ? `Wrong password for ${name}. Try again:` : `Password for ${name}:`));
+        window.prompt(wrong ? tr("Wrong password for {name}. Try again:", { name }) : tr("Password for {name}:", { name })));
       if ("error" in res) {
         setFiles((f) => f.map((x) => (x.id === id ? { ...x, status: "error", error: res.error } : x)));
         continue;
@@ -193,43 +195,42 @@ export function ImportWizard({
     <div className="flex flex-col gap-4" ref={topRef}>
       {result?.ok && (
         <div role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-800">
-          Imported {String(result.summary.inserted)} new, skipped {String(result.summary.duplicates)} already imported, matched{" "}
-          {String(result.summary.adopted)} you had entered by hand. Linked {String(result.summary.linked_pairs)} transfer pair(s)
-          {Number(result.summary.counterparts_created) > 0 && `, created ${String(result.summary.counterparts_created)} missing other side(s)`}
-          {Number(result.summary.converted) > 0 && `, turned ${String(result.summary.converted)} of your entries into transfers`}.{" "}
-          <Link href={range ? `/transactions?from=${range.from}&to=${range.to}` : "/transactions?all=1"} className="underline">View the imported transactions</Link>
+          {tr("Imported {added} new, skipped {skipped} already imported, matched {matched} you had entered by hand. Linked {pairs} transfer pair(s).", {
+            added: String(result.summary.inserted), skipped: String(result.summary.duplicates),
+            matched: String(result.summary.adopted), pairs: String(result.summary.linked_pairs),
+          })}
+          {Number(result.summary.counterparts_created) > 0 && ` ${tr("Created {n} missing other side(s).", { n: String(result.summary.counterparts_created) })}`}
+          {Number(result.summary.converted) > 0 && ` ${tr("Turned {n} of your entries into transfers.", { n: String(result.summary.converted) })}`}{" "}
+          <Link href={range ? `/transactions?from=${range.from}&to=${range.to}` : "/transactions?all=1"} className="underline">{tr("View the imported transactions")}</Link>
         </div>
       )}
-      {result && !result.ok && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{result.error}</p>}
+      {result && !result.ok && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{tr(result.error)}</p>}
 
       <label className="flex flex-col gap-1 rounded-md border border-dashed border-zinc-400 p-4 text-sm">
-        <span className="font-medium">Choose statement PDFs (BCA, BCA credit card, Krom)</span>
-        <span className="text-xs text-zinc-500">Select several at once so transfers between them can be matched. Files are read in your browser and are not uploaded.</span>
+        <span className="font-medium">{tr("Choose statement PDFs (BCA, BCA credit card, Krom)")}</span>
+        <span className="text-xs text-zinc-500">{tr("Select several at once so transfers between them can be matched. Files are read in your browser and are not uploaded.")}</span>
         <input type="file" accept="application/pdf" multiple onChange={(e) => { void onFiles(e.target.files); e.target.value = ""; }} />
       </label>
 
       {files.map((f) => (
         <p key={f.id} className={`text-sm ${f.status === "error" ? "text-red-700" : "text-zinc-600"}`}>
           {f.name}: {f.status === "parsing" ? "reading…" : f.status === "error" ? f.error : `${f.statement!.sections.length} section(s), ${f.statement!.sections.reduce((a, s) => a + s.rows.length, 0)} rows`}
-          {f.status !== "parsing" && <button className="ml-2 text-xs underline" onClick={() => setFiles((x) => x.filter((y) => y.id !== f.id))}>remove</button>}
+          {f.status !== "parsing" && <button className="ml-2 text-xs underline" onClick={() => setFiles((x) => x.filter((y) => y.id !== f.id))}>{tr("remove")}</button>}
         </p>
       ))}
 
       {unresolved.length > 0 && (
         <div ref={attentionRef} className="rounded-md border border-amber-400 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
-          <p className="font-medium">{unresolved.length} transfer(s) need the other account</p>
+          <p className="font-medium">{tr("{n} transfer(s) need the other account", { n: unresolved.length })}</p>
           <p className="mb-2 text-xs">
-            Money moved between your own accounts must be recorded on both sides so it is not counted as spending.
-            Pick where each one went or came from, or change it to income/expense. Tip: add the other bank&apos;s
-            statement to this upload and matching transfers pair up by themselves.
-          </p>
+            {tr("Money moved between your own accounts must be recorded on both sides so it is not counted as spending. Pick where each one went or came from, or change it to income/expense. Tip: add the other bank's statement to this upload and matching transfers pair up by themselves.")}</p>
           <div className="mb-3 flex flex-wrap items-end gap-2 rounded-md bg-white/60 p-2 dark:bg-black/30">
             <div className="min-w-0 flex-1">
-              <AccountPicker options={groups} value={bulk} onChange={setBulk} placeholder="Same account for all…" label="Same account for all" />
+              <AccountPicker options={groups} value={bulk} onChange={setBulk} placeholder={tr("Same account for all…")} label={tr("Same account for all")} />
             </div>
             <button type="button" className={buttonClass} disabled={!bulk}
               onClick={() => setRows((r) => { const n = { ...r }; for (const u of unresolved) n[u.k] = { ...n[u.k], counterpart: bulk }; return n; })}>
-              Apply to all {unresolved.length}
+              {tr("Apply to all")} {unresolved.length}
             </button>
           </div>
           <ul className="flex flex-col gap-3">
@@ -242,10 +243,10 @@ export function ImportWizard({
                 <p className="break-words text-xs">{r.description}</p>
                 <div className="flex flex-wrap items-center gap-2">
                   <div className="min-w-0 flex-1">
-                    <AccountPicker options={groups} value={rs.counterpart} onChange={(v) => patchRow(k, { counterpart: v })} placeholder="Other account…" label="Other account" />
+                    <AccountPicker options={groups} value={rs.counterpart} onChange={(v) => patchRow(k, { counterpart: v })} placeholder={tr("Other account…")} label={tr("Other account")} />
                   </div>
                   <button type="button" className="text-xs underline" onClick={() => patchRow(k, { kind: r.amount > 0 ? "income" : "expense", categoryId: "" })}>
-                    Not a transfer: make it {r.amount > 0 ? "income" : "expense"}
+                    {tr("Not a transfer: make it")} {r.amount > 0 ? "income" : "expense"}
                   </button>
                 </div>
               </li>
@@ -260,26 +261,25 @@ export function ImportWizard({
         return (
           <details key={key} open className="rounded-md border border-zinc-300 p-3 dark:border-zinc-700">
             <summary className="cursor-pointer font-medium">
-              {section.label} <span className="text-xs font-normal text-zinc-500">{file.statement!.bank.replace("_", " ")} · {file.statement!.period} · {section.rows.length} rows</span>
+              {section.label} <span className="text-xs font-normal text-zinc-500">{file.statement!.bank.replace("_", " ")} · {file.statement!.period} · {tr("{n} rows", { n: section.rows.length })}</span>
             </summary>
             <div className="mt-3 flex flex-col gap-3">
               <div className="max-w-sm">
                 <AccountPicker options={groups} value={st?.account ?? ""} onChange={(v) => setSec((x) => ({ ...x, [key]: { ...x[key], account: v } }))}
                   spec={st?.spec} onSpec={(spec) => setSec((x) => ({ ...x, [key]: { ...x[key], spec } }))}
-                  placeholder="Import into account…" allowNew label="Account for this section" />
+                  placeholder={tr("Import into account…")} allowNew label={tr("Account for this section")} />
               </div>
               {s.failing.length === 0 ? (
-                <p className="text-xs text-green-700">Matches the statement: opening + rows = closing balance{section.closing !== undefined ? ` (${formatAmount(section.closing)})` : ""}.</p>
+                <p className="text-xs text-green-700">{tr("Matches the statement: opening + rows = closing balance")}{section.closing !== undefined ? ` (${formatAmount(section.closing)})` : ""}.</p>
               ) : (
                 <div className="rounded-md bg-red-50 p-2 text-xs text-red-800">
-                  <p className="font-medium">This section does not match the statement, so some rows may be misread:</p>
+                  <p className="font-medium">{tr("This section does not match the statement, so some rows may be misread:")}</p>
                   <ul className="list-disc pl-4">
-                    {s.failing.map((c, i) => <li key={i}>{c.name}: statement {c.expected !== undefined ? formatAmount(c.expected) : "?"}, read {c.actual !== undefined ? formatAmount(c.actual) : "?"}{c.note ? ` (${c.note})` : ""}</li>)}
+                    {s.failing.map((c, i) => <li key={i}>{tr("{name}: statement {expected}, read {actual}", { name: tr(c.name), expected: c.expected !== undefined ? formatAmount(c.expected) : "?", actual: c.actual !== undefined ? formatAmount(c.actual) : "?" })}{c.note ? ` (${c.note})` : ""}</li>)}
                   </ul>
                   <label className="mt-1 flex items-center gap-2">
                     <input type="checkbox" checked={st?.override ?? false} onChange={(e) => setSec((x) => ({ ...x, [key]: { ...x[key], override: e.target.checked } }))} />
-                    Import anyway (balances will not match the statement)
-                  </label>
+                    {tr("Import anyway (balances will not match the statement)")}</label>
                 </div>
               )}
               {file.statement!.warnings.length > 0 && (
@@ -295,32 +295,32 @@ export function ImportWizard({
                   return (
                     <li key={k} className={`grid gap-1 py-2 text-sm ${rs.include ? "" : "opacity-50"}`}>
                       <div className="flex items-center gap-2">
-                        <input type="checkbox" checked={rs.include} onChange={(e) => patchRow(k, { include: e.target.checked })} aria-label="Import this row" />
+                        <input type="checkbox" checked={rs.include} onChange={(e) => patchRow(k, { include: e.target.checked })} aria-label={tr("Import this row")} />
                         <input type="date" className={`${inputClass} w-36`} value={rs.date} onChange={(e) => patchRow(k, { date: e.target.value })} />
                         <span className={`ml-auto shrink-0 ${r.amount > 0 ? "text-green-700" : "text-red-700"}`}>{formatAmount(r.amount)}</span>
                       </div>
-                      <input className={inputClass} value={rs.merchant} onChange={(e) => patchRow(k, { merchant: e.target.value })} aria-label="Merchant or payee" />
+                      <input className={inputClass} value={rs.merchant} onChange={(e) => patchRow(k, { merchant: e.target.value })} aria-label={tr("Merchant or payee")} />
                       <p className="break-words text-xs text-zinc-500">{r.description}</p>
                       <div className="flex flex-wrap items-center gap-2">
-                        <select className={inputClass} value={rs.kind} aria-label="Type"
+                        <select className={inputClass} value={rs.kind} aria-label={tr("Type")}
                           onChange={(e) => patchRow(k, { kind: e.target.value as Kind, categoryId: "" })}>
-                          <option value="expense" disabled={r.amount > 0}>Expense</option>
-                          <option value="income" disabled={r.amount < 0}>Income</option>
-                          <option value="transfer">Transfer</option>
+                          <option value="expense" disabled={r.amount > 0}>{tr("Expense")}</option>
+                          <option value="income" disabled={r.amount < 0}>{tr("Income")}</option>
+                          <option value="transfer">{tr("Transfer")}</option>
                         </select>
                         {rs.kind !== "transfer" ? (
-                          <select className={`${inputClass} min-w-0`} value={rs.categoryId} onChange={(e) => patchRow(k, { categoryId: e.target.value })} aria-label="Category">
-                            <option value="">No category</option>
+                          <select className={`${inputClass} min-w-0`} value={rs.categoryId} onChange={(e) => patchRow(k, { categoryId: e.target.value })} aria-label={tr("Category")}>
+                            <option value="">{tr("No category")}</option>
                             {cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                           </select>
                         ) : partner ? (
-                          <span className="text-xs text-green-700">↔ other side in this upload: {labelOfSection(sectionOfRow(partner))}</span>
+                          <span className="text-xs text-green-700">{tr("↔ other side in this upload: {account}", { account: labelOfSection(sectionOfRow(partner)) })}</span>
                         ) : (
                           <div className="min-w-0 flex-1">
-                            <AccountPicker options={groups} value={rs.counterpart} onChange={(v) => patchRow(k, { counterpart: v })} placeholder="Other account (required)…" label="Other account" />
+                            <AccountPicker options={groups} value={rs.counterpart} onChange={(v) => patchRow(k, { counterpart: v })} placeholder={tr("Other account (required)…")} label={tr("Other account")} />
                           </div>
                         )}
-                        <span className="text-xs text-zinc-500">{r.reason}</span>
+                        <span className="text-xs text-zinc-500">{tr(r.reason)}</span>
                       </div>
                     </li>
                   );
@@ -334,12 +334,12 @@ export function ImportWizard({
       {sections.length > 0 && (
         <div className="sticky bottom-0 z-10 flex flex-wrap items-center gap-3 border-t border-zinc-300 bg-white/95 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur dark:border-zinc-700 dark:bg-zinc-900/95">
           <button className={`${buttonClass} inline-flex items-center gap-2 bg-zinc-900 text-white disabled:cursor-not-allowed disabled:opacity-40 dark:bg-white dark:text-zinc-900`} disabled={blocked} onClick={submit}>
-            {pending ? <><Spinner /> Importing… please wait</> : `Import ${totalIncluded} rows`}
+            {pending ? <><Spinner /> {tr("Importing… please wait")}</> : tr("Import {n} rows", { n: totalIncluded })}
           </button>
           {result && !result.ok && <span role="alert" className="w-full rounded-md bg-red-50 p-2 text-xs text-red-700">{result.error}</span>}
           {needCounterpart > 0 && (
             <button type="button" className="text-xs font-medium underline" onClick={() => attentionRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}>
-              Fix {needCounterpart} transfer(s)
+              {tr("Fix {n} transfer(s)", { n: needCounterpart })}
             </button>
           )}
           <span className="text-xs text-zinc-700 dark:text-zinc-300">
