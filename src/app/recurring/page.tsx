@@ -39,7 +39,6 @@ export default async function RecurringPage({ searchParams }: { searchParams: Pr
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 p-6">
       <header className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Recurring</h1>
-        <Link href="/" className="text-sm underline">Home</Link>
       </header>
       {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       {posted > 0 && <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-800">Added {posted} automatic entr{posted === 1 ? "y" : "ies"} that were due. <Link className="underline" href="/transactions">See transactions</Link></p>}

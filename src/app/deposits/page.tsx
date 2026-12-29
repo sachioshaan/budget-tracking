@@ -1,5 +1,4 @@
 import { SubmitButton } from "@/components/submit-button";
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatAmount } from "@/lib/money";
 import { accountGroups, accountLabelMap } from "@/lib/ledger";
@@ -62,7 +61,6 @@ export default async function DepositsPage({
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 p-6">
       <header className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Time deposits</h1>
-        <Link href="/" className="text-sm underline">Home</Link>
       </header>
       {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
       <p className="text-xs text-zinc-500">

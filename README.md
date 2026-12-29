@@ -95,3 +95,15 @@ row for review, and saves them through the `import_commit` database function in 
   and applied in one step to transactions that have no category. Create one while editing a transaction by ticking
   "Always use this category for this merchant".
 - Run `supabase/migrations/0006_category_rules.sql` for the rules.
+
+## App shell, install and offline
+
+- Navigation: a sidebar on large screens and a bottom bar on phones (Home, Transactions, Add, Budgets, More). The middle
+  button jumps to quick add. `/more` lists everything, with Install and Sign out.
+- Install: `manifest.ts`, generated icons at `/pwa-icon/*`, and `public/sw.js`. On Android/desktop Chrome use "Install app" on
+  the More page; on iPhone use Share, then Add to Home Screen.
+- Offline: the service worker keeps only the app's own static files. Pages with your data are never cached. With no
+  connection it shows `public/offline.html`, a small form that saves entries on the phone (`bt-queue`); they are sent when
+  the app is opened online, once each (`client_id` is unique). The account and category list it offers is refreshed whenever
+  the dashboard or Transactions page loads, and removed on the sign-in page.
+- Run `supabase/migrations/0007_offline_entries.sql`.

@@ -97,7 +97,6 @@ export default async function AllocationsPage({
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 p-6">
       <header className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Income distribution</h1>
-        <Link href="/" className="text-sm underline">Home</Link>
       </header>
       {sp.error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{sp.error}</p>}
       {sp.ok && <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-800">{sp.ok} <Link className="underline" href="/transactions">See transactions</Link></p>}

@@ -1,4 +1,5 @@
 import { signIn, signUp } from "./actions";
+import { ForgetLocalData } from "@/components/forget-local-data";
 
 export default async function LoginPage({
   searchParams,
@@ -12,6 +13,7 @@ export default async function LoginPage({
 
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 p-6">
+      <ForgetLocalData />
       <h1 className="text-2xl font-semibold">Budget Tracker</h1>
       {error && <p role="alert" className="text-sm text-red-600">{error}</p>}
       {message && <p className="text-sm text-green-700">{message}</p>}

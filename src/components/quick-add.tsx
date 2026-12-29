@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AccountPicker } from "@/components/account-picker";
 import { SubmitButton } from "@/components/submit-button";
 import { addTransaction } from "@/app/transactions/actions";
@@ -16,6 +16,7 @@ type Override = Partial<{ kind: "income" | "expense"; amount: string; date: stri
 export function QuickAdd({ data, today }: { data: QuickAddData; today: string }) {
   const [text, setText] = useState("");
   const [o, setO] = useState<Override>({});
+  const inputRef = useRef<HTMLInputElement>(null);
   const parsed = useMemo(() => parseQuickAdd(text, { today, accounts: data.accounts }), [text, today, data.accounts]);
 
   const kind = o.kind ?? parsed.kind;
@@ -25,17 +26,32 @@ export function QuickAdd({ data, today }: { data: QuickAddData; today: string })
   const ruleCategory = categoryFor(data.rules, data.categories, `${merchant} ${text}`, kind) ?? "";
   const category = data.categories.some((c) => c.id === (o.categoryId ?? ruleCategory) && c.kind === kind) ? (o.categoryId ?? ruleCategory) : "";
   const date = o.date ?? parsed.date;
+  // Keep what the offline page needs: accounts, categories and the usual account.
+  useEffect(() => {
+    try {
+      localStorage.setItem("bt-offline-data", JSON.stringify({
+        accounts: data.accounts, categories: data.categories, defaultAccountId: data.defaultAccountId, savedAt: Date.now(),
+      }));
+    } catch { /* storage full or blocked: offline entry just will not be available */ }
+  }, [data]);
+
+  // The "Add" tab links here: jump straight into typing.
+  useEffect(() => {
+    if (window.location.hash === "#quick-add") inputRef.current?.focus();
+  }, []);
+
   const set = (p: Override) => setO((x) => ({ ...x, ...p }));
   const ready = text.trim().length > 0 && Number(amount.replace(/[^\d.]/g, "")) > 0 && !!accountId;
 
   return (
     <form
-      className="flex flex-col gap-2 rounded-md border border-zinc-300 p-4 dark:border-zinc-700"
+      id="quick-add"
+      className="flex scroll-mt-4 flex-col gap-2 rounded-md border border-zinc-300 p-4 dark:border-zinc-700"
       action={async (fd) => { await addTransaction(fd); setText(""); setO({}); }}
     >
       <label className="font-medium" htmlFor="quick-add-text">Quick add</label>
       <input
-        id="quick-add-text" className={`${inputClass} py-2 text-base`} value={text} autoComplete="off"
+        id="quick-add-text" ref={inputRef} className={`${inputClass} py-2 text-base`} value={text} autoComplete="off"
         onChange={(e) => { setText(e.target.value); setO({}); }}
         placeholder="kopi 25rb kemarin · gaji 8jt · lunch 45.000 bca #work"
       />

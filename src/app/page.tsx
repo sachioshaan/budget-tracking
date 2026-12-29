@@ -19,11 +19,6 @@ const shift = (d: string, n: number) => new Date(Date.parse(d) + n * DAY).toISOS
 const input = "rounded-md border border-zinc-300 px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900";
 const card = "rounded-md border border-zinc-300 p-4 dark:border-zinc-700";
 
-const NAV: [string, string][] = [
-  ["/transactions", "Transactions"], ["/budgets", "Budgets"], ["/goals", "Goals"], ["/recurring", "Recurring"], ["/rules", "Category rules"], ["/allocations", "Distribute income"],
-  ["/import", "Import"], ["/accounts", "Accounts"], ["/categories", "Categories"], ["/tags", "Tags"],
-  ["/deposits", "Deposits"], ["/settings", "Settings"],
-];
 
 export default async function Home({ searchParams }: { searchParams: Promise<{ p?: string }> }) {
   const { p } = await searchParams;
@@ -124,12 +119,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
           <h1 className="break-words text-2xl font-semibold">{household.name}</h1>
           <p className="text-xs text-zinc-500">{household.currency} · budget month starts on day {household.month_start_day}</p>
         </div>
-        <form action="/auth/signout" method="post"><SubmitButton className="text-sm underline">Sign out</SubmitButton></form>
       </header>
-
-      <nav className="flex flex-wrap gap-x-4 gap-y-2 text-sm underline">
-        {NAV.map(([href, label]) => <Link key={href} href={href}>{label}</Link>)}
-      </nav>
 
       <QuickAdd data={quick} today={now} />
 

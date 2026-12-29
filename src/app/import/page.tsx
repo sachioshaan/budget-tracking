@@ -21,7 +21,6 @@ export default async function ImportPage() {
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-6">
       <header className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Import statements</h1>
-        <Link href="/" className="text-sm underline">Home</Link>
       </header>
 
       {list.length === 0 ? (
