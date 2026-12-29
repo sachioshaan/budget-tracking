@@ -113,3 +113,10 @@ row for review, and saves them through the `import_commit` database function in 
 `/alerts` and the dashboard list what needs attention: budgets over their limit, at your warning level (default 80%, set in
 Settings) or heading over at the current pace, recurring items due, deposits maturing within 7 days (or overdue), goals behind
 schedule. They appear when the app is opened; nothing is sent as a notification. Run `supabase/migrations/0008_alert_threshold.sql`.
+
+## Languages
+
+English and Indonesian. The language follows the browser the first time (Indonesian browsers get Indonesian), then the
+EN/ID switch on the More page, sidebar and sign-in page; it is remembered on the device and on the account. All visible text
+goes through `tr("English text")` with the Indonesian in `src/lib/i18n/messages-id.ts`; `npm test` checks that nothing is missing.
+Names you type (accounts, categories, merchants) are not translated.

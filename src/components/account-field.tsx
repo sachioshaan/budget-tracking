@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { inputClass } from "@/lib/form";
 import type { AccountGroups } from "@/lib/ledger";
+import { useT } from "@/components/i18n-provider";
 
 const TYPES = ["checking", "savings", "deposit", "credit_card", "ewallet", "cash", "other"];
 const NEW = "__new__";
@@ -23,6 +24,7 @@ type Props = {
 export function AccountField({
   name, options, placeholder = "Account", required, defaultValue = "", allowNew = true, allLabel, defaultType = "checking",
 }: Props) {
+  const tr = useT();
   const [value, setValue] = useState(defaultValue);
   const ref = useRef<HTMLSelectElement>(null);
 
@@ -57,21 +59,21 @@ export function AccountField({
             {g.options.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}
           </optgroup>
         ))}
-        {allowNew && <option value={NEW}>+ Add new account…</option>}
+        {allowNew && <option value={NEW}>{tr("+ Add new account…")}</option>}
       </select>
 
       {value === NEW && (
         <fieldset className="flex flex-col gap-2 rounded-md bg-zinc-50 p-3 dark:bg-zinc-900">
-          <legend className="px-1 text-xs text-zinc-500">New account</legend>
-          <input className={inputClass} name={`${name}__new_name`} placeholder="Name" required />
-          <select className={inputClass} name={`${name}__new_type`} defaultValue={defaultType} aria-label="Type">
-            {TYPES.map((t) => <option key={t} value={t}>{t.replace("_", " ")}</option>)}
+          <legend className="px-1 text-xs text-zinc-500">{tr("New account")}</legend>
+          <input className={inputClass} name={`${name}__new_name`} placeholder={tr("Name")} required />
+          <select className={inputClass} name={`${name}__new_type`} defaultValue={defaultType} aria-label={tr("Type")}>
+            {TYPES.map((t) => <option key={t} value={t}>{tr(t.replace("_", " "))}</option>)}
           </select>
-          <select className={inputClass} name={`${name}__new_parent`} defaultValue="" aria-label="Parent account">
-            <option value="">Top-level account</option>
-            {options.parents.map((p) => <option key={p.id} value={p.id}>Pocket of {p.name}</option>)}
+          <select className={inputClass} name={`${name}__new_parent`} defaultValue="" aria-label={tr("Parent account")}>
+            <option value="">{tr("Top-level account")}</option>
+            {options.parents.map((p) => <option key={p.id} value={p.id}>{tr("Pocket of {name}", { name: p.name })}</option>)}
           </select>
-          <input className={inputClass} name={`${name}__new_opening`} placeholder="Opening balance (optional)" inputMode="decimal" />
+          <input className={inputClass} name={`${name}__new_opening`} placeholder={tr("Opening balance (optional)")} inputMode="decimal" />
         </fieldset>
       )}
     </div>

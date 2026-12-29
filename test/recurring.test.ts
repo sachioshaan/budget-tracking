@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { describeSchedule, dueOccurrences, firstIndexOnOrAfter, nextDue, occurrence } from "../src/lib/recurring.ts";
+import { makeT } from "../src/lib/i18n/core.ts";
 import { goalForecast, observedMonthlyRate } from "../src/lib/goals.ts";
 
 // These expectations are the same dates the database function produced in its own test.
@@ -27,12 +28,12 @@ test("due occurrences, next due date and end date", () => {
 });
 
 test("schedules read naturally", () => {
-  assert.equal(describeSchedule("2026-11-26", "monthly", 1), "Every month on the 26th");
-  assert.equal(describeSchedule("2026-11-01", "monthly", 3), "Every 3 months on the 1st");
-  assert.equal(describeSchedule("2026-11-02", "monthly", 1), "Every month on the 2nd");
-  assert.equal(describeSchedule("2026-11-13", "monthly", 1), "Every month on the 13th");
-  assert.equal(describeSchedule("2026-12-28", "weekly", 2), "Every 2 weeks on Monday");
-  assert.equal(describeSchedule("2026-03-15", "yearly", 1), "Every year on March 15");
+  assert.equal(describeSchedule("2026-11-26", "monthly", 1, makeT(null)), "Every month on the 26th");
+  assert.equal(describeSchedule("2026-11-01", "monthly", 3, makeT(null)), "Every 3 months on the 1st");
+  assert.equal(describeSchedule("2026-11-02", "monthly", 1, makeT(null)), "Every month on the 2nd");
+  assert.equal(describeSchedule("2026-11-13", "monthly", 1, makeT(null)), "Every month on the 13th");
+  assert.equal(describeSchedule("2026-12-28", "weekly", 2, makeT(null)), "Every 2 weeks on Monday");
+  assert.equal(describeSchedule("2026-03-15", "yearly", 1, makeT(null)), "Every year on March 15");
 });
 
 test("goal forecast: done, on track, behind, and no savings yet", () => {

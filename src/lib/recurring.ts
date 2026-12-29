@@ -1,6 +1,8 @@
 // Schedule math for recurring transactions. Mirrors recurring_occurrence() in the database;
 // the tests pin both to the same dates.
 
+import type { T } from "./i18n/core.ts";
+
 export type Frequency = "weekly" | "monthly" | "yearly";
 
 export type Schedule = {
@@ -55,12 +57,17 @@ const ordinal = (n: number) => {
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
-export function describeSchedule(start: string, frequency: Frequency, every: number): string {
+export function describeSchedule(start: string, frequency: Frequency, every: number, t: T): string {
   const [y, m, d] = start.split("-").map(Number);
   if (frequency === "weekly") {
-    const day = WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()];
-    return every === 1 ? `Every week on ${day}` : `Every ${every} weeks on ${day}`;
+    const day = t(WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]);
+    return every === 1 ? t("Every week on {day}", { day }) : t("Every {n} weeks on {day}", { n: every, day });
   }
-  if (frequency === "monthly") return every === 1 ? `Every month on the ${ordinal(d)}` : `Every ${every} months on the ${ordinal(d)}`;
-  return every === 1 ? `Every year on ${MONTHS[m - 1]} ${d}` : `Every ${every} years on ${MONTHS[m - 1]} ${d}`;
+  if (frequency === "monthly") {
+    return every === 1
+      ? t("Every month on the {ordinal}", { ordinal: ordinal(d), day: d })
+      : t("Every {n} months on the {ordinal}", { n: every, ordinal: ordinal(d), day: d });
+  }
+  const month = t(MONTHS[m - 1]);
+  return every === 1 ? t("Every year on {month} {day}", { month, day: d }) : t("Every {n} years on {month} {day}", { n: every, month, day: d });
 }
