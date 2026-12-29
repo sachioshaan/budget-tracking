@@ -4,11 +4,13 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { parseAmount } from "@/lib/money";
-import { failTo, text } from "@/lib/form";
+import { failFor, failTo, finishTo, text } from "@/lib/form";
 import { amountFor, planDistribution, type Budget, type DistRule, type Override } from "@/lib/budget";
 import { budgetPeriod } from "@/lib/period";
 
-const fail = (m: string) => failTo("/allocations", m);
+type Fail = (message: string) => never;
+const defaultFail: Fail = (m) => failTo("/allocations", m);
+const fail = defaultFail;
 const UUID = /^[0-9a-f-]{36}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -19,7 +21,7 @@ async function household() {
   return { supabase, hid: data!.id as string, startDay: data!.month_start_day as number };
 }
 
-function readRule(form: FormData) {
+function readRule(form: FormData, fail: Fail = defaultFail) {
   const name = text(form, "name");
   const from = text(form, "from_account_id");
   const to = text(form, "to_account_id");
@@ -44,10 +46,12 @@ function readRule(form: FormData) {
 }
 
 export async function addRule(form: FormData) {
+  const fail = failFor(form, "/allocations");
   const { supabase, hid } = await household();
-  const { error } = await supabase.from("allocation_rules").insert({ household_id: hid, ...readRule(form) });
+  const { error } = await supabase.from("allocation_rules").insert({ household_id: hid, ...readRule(form, fail) });
   if (error) fail(error.message);
   revalidatePath("/allocations");
+  finishTo(form);
 }
 
 export async function updateRule(form: FormData) {

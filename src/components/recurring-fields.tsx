@@ -15,23 +15,31 @@ export type RecurringDefaults = {
 
 /** Fields for a recurring rule. The "to account" and category list follow the chosen type. */
 export function RecurringFields({
-  groups, categories, defaults = {}, today, showActive = false,
-}: { groups: AccountGroups; categories: Category[]; defaults?: RecurringDefaults; today: string; showActive?: boolean }) {
+  groups, categories, defaults = {}, today, showActive = false, lockKind,
+}: {
+  groups: AccountGroups; categories: Category[]; defaults?: RecurringDefaults; today: string; showActive?: boolean;
+  /** On the add page the type was chosen on a tab, so it is fixed and not asked again. */
+  lockKind?: "income" | "expense" | "transfer";
+}) {
   const tr = useT();
-  const [kind, setKind] = useState(defaults.kind ?? "expense");
+  const [kind, setKind] = useState(lockKind ?? defaults.kind ?? "expense");
   return (
     <>
       <label className="flex flex-col text-xs">{tr("Name")}<input className={inputClass} name="name" defaultValue={defaults.name} placeholder={tr("e.g. Rent, Netflix, Salary")} required />
       </label>
-      <label className="flex flex-col text-xs">{tr("Type")}<select className={inputClass} name="kind" value={kind} onChange={(e) => setKind(e.target.value)}>
-          <option value="expense">{tr("Expense")}</option>
-          <option value="income">{tr("Income")}</option>
-          <option value="transfer">{tr("Transfer between my accounts")}</option>
-        </select>
-      </label>
+      {lockKind ? (
+        <input type="hidden" name="kind" value={lockKind} />
+      ) : (
+        <label className="flex flex-col text-xs">{tr("Type")}<select className={inputClass} name="kind" value={kind} onChange={(e) => setKind(e.target.value)}>
+            <option value="expense">{tr("Expense")}</option>
+            <option value="income">{tr("Income")}</option>
+            <option value="transfer">{tr("Transfer between my accounts")}</option>
+          </select>
+        </label>
+      )}
       <label className="flex flex-col text-xs">{tr("Amount")}<input className={inputClass} name="amount" defaultValue={defaults.amount ? defaults.amount / 100 : ""} placeholder="e.g. 1.500.000" inputMode="decimal" required />
       </label>
-      <label className="flex flex-col text-xs">{kind === "transfer" ? "From account" : "Account"}
+      <label className="flex flex-col text-xs">{kind === "transfer" ? tr("From account") : tr("Account")}
         <AccountField name="account_id" options={groups} defaultValue={defaults.account_id} allowNew={false} required />
       </label>
       {kind === "transfer" ? (

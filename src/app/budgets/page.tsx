@@ -6,54 +6,23 @@ import { loadBudgetView } from "@/lib/budget-data";
 import { inputClass } from "@/lib/form";
 import { ProgressBar } from "@/components/progress-bar";
 import { SubmitButton } from "@/components/submit-button";
-import { addBudget, clearOverride, deleteBudget, setOverride, updateBudget } from "./actions";
-import { getI18n, getT } from "@/lib/i18n/server";
+import { clearOverride, deleteBudget, setOverride, updateBudget } from "./actions";
+import { BudgetFields, TYPE_LABEL } from "./budget-fields";
+import { getI18n } from "@/lib/i18n/server";
 import { localizeMonths } from "@/lib/i18n/core";
 
-const TYPE_LABEL: Record<string, string> = {
-  recurring_fixed: "Recurring, fixed amount",
-  recurring_variable: "Recurring, variable amount",
-  one_time: "One-time",
-};
+type Cat = { id: string; name: string };
 const btn = "rounded-md border border-zinc-300 px-3 py-1 text-sm dark:border-zinc-700";
 const DAY = 86_400_000;
 const shift = (d: string, n: number) => new Date(Date.parse(d) + n * DAY).toISOString().slice(0, 10);
 
-type Cat = { id: string; name: string };
-type BudgetLike = { id?: string; category_id?: string; type?: string; amount?: number; starts_on?: string; ends_on?: string | null; notes?: string | null };
-
-async function BudgetFields({ b, categories, defaultStart }: { b?: BudgetLike; categories: Cat[]; defaultStart: string }) {
-  const tr = await getT();
-  return (
-    <>
-      <label className="flex flex-col text-xs">{tr("Category")}<select className={inputClass} name="category_id" defaultValue={b?.category_id ?? ""} required>
-          <option value="" disabled>{tr("Choose category")}</option>
-          {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-      </label>
-      <label className="flex flex-col text-xs">{tr("Type")}<select className={inputClass} name="type" defaultValue={b?.type ?? "recurring_fixed"}>
-          {Object.entries(TYPE_LABEL).map(([v, l]) => <option key={v} value={v}>{tr(l)}</option>)}
-        </select>
-      </label>
-      <label className="flex flex-col text-xs">{tr("Amount per period (one-time: total)")}<input className={inputClass} name="amount" defaultValue={b?.amount ? b.amount / 100 : ""} placeholder="e.g. 2.000.000" inputMode="decimal" required />
-      </label>
-      <label className="flex flex-col text-xs">{tr("Starts on")}<input className={inputClass} type="date" name="starts_on" defaultValue={b?.starts_on ?? defaultStart} required />
-      </label>
-      <label className="flex flex-col text-xs">{tr("Ends on (required for one-time, optional otherwise)")}<input className={inputClass} type="date" name="ends_on" defaultValue={b?.ends_on ?? ""} />
-      </label>
-      <label className="flex flex-col text-xs">{tr("Notes")}<input className={inputClass} name="notes" defaultValue={b?.notes ?? ""} />
-      </label>
-    </>
-  );
-}
-
 export default async function BudgetsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; p?: string }>;
+  searchParams: Promise<{ error?: string; p?: string; saved?: string }>;
 }) {
   const { t: tr, locale } = await getI18n();
-  const { error, p } = await searchParams;
+  const { error, p, saved } = await searchParams;
   const supabase = await createClient();
   const { data: household } = await supabase.from("households").select("month_start_day").limit(1).single();
   if (!household) return <main className="p-6">{tr("Create a household first.")}</main>;
@@ -79,8 +48,16 @@ export default async function BudgetsPage({
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 p-6">
       <header className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">{tr("Budgets")}</h1>
+        <Link href="/budgets/new" className="rounded-md bg-zinc-900 px-3 py-2 text-sm text-white dark:bg-white dark:text-zinc-900">
+          + {tr("Add budget")}
+        </Link>
       </header>
       {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{tr(error)}</p>}
+      {saved && (
+        <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-800">
+          {tr("Budget saved.")} <Link className="underline" href="/budgets/new">{tr("Add another")}</Link>
+        </p>
+      )}
 
       <div className="flex items-center justify-between text-sm">
         <Link className="underline" href={`/budgets?p=${prev.start}`}>‹ {localizeMonths(prev.label, locale)}</Link>
@@ -183,13 +160,6 @@ export default async function BudgetsPage({
         </section>
       )}
 
-      <form action={addBudget} className="flex flex-col gap-2 rounded-md border border-zinc-300 p-4 dark:border-zinc-700">
-        <h2 className="font-medium">{tr("Add budget")}</h2>
-        <BudgetFields categories={categories} defaultStart={period.start} />
-        <p className="text-xs text-zinc-500">
-          {tr("Fixed: the same limit every period. Variable: a default limit you can change for any single period. One-time: a total for a trip or event between two dates. A category can have one open-ended recurring budget.")}</p>
-        <SubmitButton className={`${btn} self-start`}>{tr("Add budget")}</SubmitButton>
-      </form>
     </main>
   );
 }

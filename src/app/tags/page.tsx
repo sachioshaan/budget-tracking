@@ -1,16 +1,17 @@
 import { SubmitButton } from "@/components/submit-button";
 import { createClient } from "@/lib/supabase/server";
-import { buttonClass, inputClass } from "@/lib/form";
-import { addTag, deleteTag, renameTag } from "./actions";
+import { inputClass } from "@/lib/form";
+import { deleteTag, renameTag } from "./actions";
+import Link from "next/link";
 import { getT } from "@/lib/i18n/server";
 
 export default async function TagsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; saved?: string }>;
 }) {
   const tr = await getT();
-  const { error } = await searchParams;
+  const { error, saved } = await searchParams;
   const supabase = await createClient();
   const [{ data: tags }, { data: usage }] = await Promise.all([
     supabase.from("tags").select("id,name").order("name"),
@@ -23,8 +24,14 @@ export default async function TagsPage({
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 p-6">
       <header className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">{tr("Tags")}</h1>
+        <Link href="/tags/new" className="rounded-md bg-zinc-900 px-3 py-2 text-sm text-white dark:bg-white dark:text-zinc-900">+ {tr("Add tag")}</Link>
       </header>
       {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{tr(error)}</p>}
+      {saved && (
+        <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-800">
+          {tr("Tag saved.")} <Link className="underline" href="/tags/new">{tr("Add another")}</Link>
+        </p>
+      )}
 
       <ul className="flex flex-col gap-2">
         {(tags ?? []).map((t) => (
@@ -48,10 +55,6 @@ export default async function TagsPage({
         {(tags ?? []).length === 0 && <li className="text-sm text-zinc-500">{tr("No tags yet. Add one here or while entering a transaction.")}</li>}
       </ul>
 
-      <form action={addTag} className="flex gap-2">
-        <input className={`${inputClass} flex-1`} name="name" placeholder={tr("New tag (e.g. vacation)")} required />
-        <SubmitButton className={buttonClass}>{tr("Add")}</SubmitButton>
-      </form>
     </main>
   );
 }

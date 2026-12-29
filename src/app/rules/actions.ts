@@ -3,11 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { failTo, text } from "@/lib/form";
+import { failFor, failTo, finishTo, text } from "@/lib/form";
 import { categoryFor, type CategoryRule } from "@/lib/categorize";
 import { fetchAll } from "@/lib/fetch-all";
 
-const fail = (m: string) => failTo("/rules", m);
+type Fail = (message: string) => never;
+const defaultFail: Fail = (m) => failTo("/rules", m);
+const fail = defaultFail;
 const UUID = /^[0-9a-f-]{36}$/i;
 
 async function household() {
@@ -17,7 +19,7 @@ async function household() {
   return { supabase, hid: data!.id as string };
 }
 
-function read(form: FormData) {
+function read(form: FormData, fail: Fail = defaultFail) {
   const pattern = text(form, "pattern");
   const category = text(form, "category_id");
   if (pattern.length < 2) fail("The text to look for needs at least 2 characters");
@@ -29,11 +31,13 @@ function read(form: FormData) {
 const dup = (p: string) => `A rule for "${p}" already exists. Edit that one instead.`;
 
 export async function addCategoryRule(form: FormData) {
+  const fail = failFor(form, "/rules");
   const { supabase, hid } = await household();
-  const r = read(form);
+  const r = read(form, fail);
   const { error } = await supabase.from("category_rules").insert({ household_id: hid, ...r });
   if (error) fail(error.code === "23505" ? dup(r.pattern) : error.message);
   revalidatePath("/rules");
+  finishTo(form);
 }
 
 export async function updateCategoryRule(form: FormData) {
