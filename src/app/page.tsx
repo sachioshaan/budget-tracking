@@ -9,6 +9,8 @@ import { fetchAll } from "@/lib/fetch-all";
 import { loadBudgetView } from "@/lib/budget-data";
 import { loadGoals } from "@/lib/goal-data";
 import { postDueRecurring } from "@/lib/auto-post";
+import { buildAlerts } from "@/lib/alerts";
+import { AlertList } from "@/components/alert-list";
 import { loadQuickAddData } from "@/lib/quick-add-data";
 import { QuickAdd } from "@/components/quick-add";
 import { dueOccurrences, type Frequency } from "@/lib/recurring";
@@ -24,7 +26,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
   const { p } = await searchParams;
   const supabase = await createClient();
   const { data: household } = await supabase
-    .from("households").select("id, name, currency, month_start_day").limit(1).maybeSingle();
+    .from("households").select("id, name, currency, month_start_day, alert_threshold_pct").limit(1).maybeSingle();
 
   if (!household) {
     return (
@@ -108,6 +110,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
     a, total: accs.filter((c) => c.parent_id === a.id).reduce((s, c) => s + (bal.get(c.id) ?? 0), bal.get(a.id) ?? 0),
   })).sort((x, y) => y.total - x.total);
 
+  const alerts = buildAlerts({
+    lines: view.lines, thresholdPct: household.alert_threshold_pct, today: now, money: formatAmount,
+    dueRules: dueRules.map((r) => ({ id: r.id, name: r.name })),
+    deposits: deposits ?? [], goals: goals.filter((g) => !g.archived),
+  });
   const spendForecast = forecast(current.spending, period.start, period.end, now);
   const watch = view.lines.filter((l) => l.status !== "ok").slice(0, 5);
   const totalPct = view.budgeted ? (view.spent / view.budgeted) * 100 : 0;
@@ -122,6 +129,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
       </header>
 
       <QuickAdd data={quick} today={now} />
+
+      {alerts.length > 0 && (
+        <section aria-label="Alerts" className="flex flex-col gap-2">
+          <div className="flex items-baseline justify-between">
+            <h2 className="font-medium">Needs your attention <span className="text-xs font-normal text-zinc-500">({alerts.length})</span></h2>
+            <Link className="text-xs underline" href="/alerts">All alerts</Link>
+          </div>
+          <AlertList alerts={alerts.slice(0, 4)} />
+        </section>
+      )}
 
       <div className="flex items-center justify-between text-sm">
         <Link className="underline" href={`/?p=${prev.start}`}>‹ {prev.label}</Link>
@@ -170,13 +187,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
           </>
         )}
       </section>
-
-      {dueRules.length > 0 && (
-        <section className="rounded-md border border-amber-400 bg-amber-50 p-4 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-100">
-          <p className="font-medium">{dueRules.length} recurring item{dueRules.length === 1 ? "" : "s"} waiting for you</p>
-          <p className="text-xs">{dueRules.map((r) => r.name).join(", ")}. <Link className="underline" href="/recurring">Review</Link></p>
-        </section>
-      )}
 
       {activeGoals.length > 0 && (
         <section className={card}>

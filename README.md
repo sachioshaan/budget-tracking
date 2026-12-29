@@ -107,3 +107,9 @@ row for review, and saves them through the `import_commit` database function in 
   the app is opened online, once each (`client_id` is unique). The account and category list it offers is refreshed whenever
   the dashboard or Transactions page loads, and removed on the sign-in page.
 - Run `supabase/migrations/0007_offline_entries.sql`.
+
+## Alerts
+
+`/alerts` and the dashboard list what needs attention: budgets over their limit, at your warning level (default 80%, set in
+Settings) or heading over at the current pace, recurring items due, deposits maturing within 7 days (or overdue), goals behind
+schedule. They appear when the app is opened; nothing is sent as a notification. Run `supabase/migrations/0008_alert_threshold.sql`.

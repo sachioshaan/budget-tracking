@@ -15,7 +15,7 @@ export default async function SettingsPage({
   const { data: user } = await supabase.auth.getUser();
   const me = user.user?.id;
   const { data: household } = await supabase
-    .from("households").select("id,name,currency,month_start_day").limit(1).single();
+    .from("households").select("id,name,currency,month_start_day,alert_threshold_pct").limit(1).single();
   if (!household) return <main className="p-6">Create a household first.</main>;
 
   const [{ data: members }, { data: invites }] = await Promise.all([
@@ -43,6 +43,9 @@ export default async function SettingsPage({
           </label>
           <label className="flex flex-col text-xs">Budget month starts on day (1-28)
             <input className={inputClass} name="month_start_day" type="number" min={1} max={28} defaultValue={household.month_start_day} required />
+          </label>
+          <label className="flex flex-col text-xs">Warn me when a budget reaches this percent used (1-100)
+            <input className={inputClass} name="alert_threshold_pct" type="number" min={1} max={100} defaultValue={household.alert_threshold_pct} required />
           </label>
           <p className="text-xs text-zinc-500">
             Currency: {household.currency}. Each account has its own currency on the Accounts page.

@@ -19,8 +19,10 @@ export async function updateHousehold(form: FormData) {
   const name = text(form, "name");
   const day = Number(text(form, "month_start_day"));
   if (!name) fail("Name is required");
+  const threshold = Number(text(form, "alert_threshold_pct") || 80);
   if (!Number.isInteger(day) || day < 1 || day > 28) fail("Month start day must be between 1 and 28");
-  const { error } = await supabase.from("households").update({ name, month_start_day: day }).eq("id", hid);
+  if (!Number.isInteger(threshold) || threshold < 1 || threshold > 100) fail("The budget warning level must be between 1 and 100 percent");
+  const { error } = await supabase.from("households").update({ name, month_start_day: day, alert_threshold_pct: threshold }).eq("id", hid);
   if (error) fail(error.message);
   revalidatePath("/", "layout");
 }
