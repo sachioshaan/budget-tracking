@@ -135,6 +135,12 @@ export async function updateTransaction(form: FormData) {
     }).eq("id", id);
     if (error) failTo(back, error.message);
     await setTags(supabase, hid, id, text(form, "tags"));
+    const merchant = text(form, "merchant");
+    if (form.get("remember_rule") === "on" && categoryId && merchant.length >= 2) {
+      const { error: ruleErr } = await supabase.from("category_rules")
+        .upsert({ household_id: hid, pattern: merchant.slice(0, 80), category_id: categoryId }, { onConflict: "household_id,pattern_key" });
+      if (ruleErr) failTo(back, ruleErr.message);
+    }
   }
   revalidatePath("/transactions");
   redirect("/transactions");

@@ -10,6 +10,7 @@ import type { AccountGroups } from "@/lib/ledger";
 import { activeSections, validatePayload, type NewAccount, type WizardPayload } from "@/lib/import/commit";
 import { readStatementFile } from "@/lib/import/browser";
 import { pairTransfers } from "@/lib/import/pair";
+import { categoryFor, type CategoryRule } from "@/lib/categorize";
 import type { ParsedStatement } from "@/lib/import/types";
 import type { CommitResult } from "./actions";
 
@@ -24,9 +25,9 @@ const emptySpec: NewAccount = { name: "", type: "checking", parentId: null, open
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 export function ImportWizard({
-  groups, accounts, categories, commit,
+  groups, accounts, categories, rules, commit,
 }: {
-  groups: AccountGroups; accounts: Account[]; categories: Category[];
+  groups: AccountGroups; accounts: Account[]; categories: Category[]; rules: CategoryRule[];
   commit: (p: WizardPayload) => Promise<CommitResult>;
 }) {
   const [files, setFiles] = useState<FileEntry[]>([]);
@@ -71,9 +72,10 @@ export function ImportWizard({
         };
         s.rows.forEach((r, ri) => {
           const wanted = r.categoryHint?.toLowerCase();
-          const cat = wanted
-            ? categories.find((c) => c.kind === (r.amount > 0 ? "income" : "expense") && c.name.toLowerCase() === wanted)
-            : undefined;
+          const rowKind = r.amount > 0 ? "income" : "expense";
+          // Built-in hints (interest, tax, fees) first, then your own rules.
+          const byHint = wanted ? categories.find((c) => c.kind === rowKind && c.name.toLowerCase() === wanted) : undefined;
+          const cat = byHint ?? (r.kind === "transfer" ? undefined : { id: categoryFor(rules, categories, `${r.merchant} ${r.description}`, rowKind) ?? "" });
           newRows[`${key}:${ri}`] = {
             include: true, kind: r.kind, categoryId: r.kind === "transfer" ? "" : cat?.id ?? "",
             merchant: r.merchant, date: r.date, counterpart: r.kind === "transfer" ? suggestCounterpart(r.description) : "",

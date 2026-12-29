@@ -74,6 +74,9 @@ export default async function TransactionPage({
             <label className="flex flex-col text-xs">Merchant
               <input className={inputClass} name="merchant" defaultValue={t.merchant ?? ""} />
             </label>
+            <label className="flex items-center gap-2 text-xs">
+              <input type="checkbox" name="remember_rule" /> Always use this category for this merchant (adds a category rule)
+            </label>
             <label className="flex flex-col text-xs">Tags
               <input className={inputClass} name="tags" defaultValue={tagNames} placeholder="Comma separated" />
             </label>

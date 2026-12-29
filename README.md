@@ -85,3 +85,13 @@ row for review, and saves them through the `import_commit` database function in 
 - **Goals** (`/goals`): a target amount and optional date, linked to the account or pocket that holds the money. Progress
   follows its balance; the forecast uses your planned monthly amount, or what actually went in over the last 3 months.
 - Run `supabase/migrations/0005_recurring_goals.sql` for these.
+
+## Quick add and category rules
+
+- **Quick add** (dashboard and Transactions): type one line such as `kopi 25rb kemarin`, `gaji 8jt`, `lunch 45.000 bca #work`.
+  It reads the amount (`25rb`, `1,5jt`, `4.5k`, `Rp25.000`), the day (`kemarin`, `2 hari lalu`, `27/12`, `5 des`), the account
+  (any word from its name), tags and income words, then shows the filled-in form to confirm.
+- **Category rules** (`/rules`): "when the merchant contains X, use category Y". Used by quick add and by the statement import,
+  and applied in one step to transactions that have no category. Create one while editing a transaction by ticking
+  "Always use this category for this merchant".
+- Run `supabase/migrations/0006_category_rules.sql` for the rules.
