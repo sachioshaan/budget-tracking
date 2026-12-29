@@ -3,6 +3,7 @@ import type { Viewport } from "next";
 import { Suspense } from "react";
 import { AppShell } from "@/components/app-shell";
 import { PwaRegister } from "@/components/pwa-register";
+import { LocaleBoundary } from "@/components/locale-boundary";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
@@ -39,7 +40,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full flex flex-col overflow-x-hidden"><PwaRegister />
         <Suspense fallback={<p className="p-6 text-sm">Loading…</p>}>
-          <AppShell>{children}</AppShell>
+          <LocaleBoundary>
+            <AppShell>{children}</AppShell>
+          </LocaleBoundary>
         </Suspense>
       </body>
     </html>

@@ -12,7 +12,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { href: "/allocations", label: "Distribute income" },
     ],
   },
-  { title: "Plan", items: [{ href: "/budgets", label: "Budgets" }, { href: "/goals", label: "Goals" }] },
+  { title: "Plan", items: [{ href: "/budgets", label: "Budgets" }, { href: "/goals", label: "Goals" }, { href: "/alerts", label: "Alerts" }] },
   {
     title: "Setup",
     items: [
