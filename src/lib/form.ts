@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { withParam } from "./paths";
 
 export function text(form: FormData, key: string) {
   return String(form.get(key) ?? "").trim();
@@ -6,7 +7,7 @@ export function text(form: FormData, key: string) {
 
 /** Redirect back to `path` with an error banner message. */
 export function failTo(path: string, message: string): never {
-  redirect(`${path}?error=${encodeURIComponent(message)}`);
+  redirect(withParam(path, "error", message));
 }
 
 export const inputClass =

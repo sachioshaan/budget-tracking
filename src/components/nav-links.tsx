@@ -33,7 +33,7 @@ export function SidebarLinks() {
 const TABS = [
   { href: "/", label: "Home", icon: "M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" },
   { href: "/transactions", label: "Transactions", icon: "M4 6h16M4 12h16M4 18h10" },
-  { href: "/#quick-add", label: "Add", icon: "M12 5v14M5 12h14", primary: true },
+  { href: "/transactions/new", label: "Add", icon: "M12 5v14M5 12h14", primary: true },
   { href: "/budgets", label: "Budgets", icon: "M12 3a9 9 0 1 0 9 9h-9z M14 3.2A9 9 0 0 1 20.8 10H14z" },
   { href: "/more", label: "More", icon: "M5 12h.01M12 12h.01M19 12h.01" },
 ];

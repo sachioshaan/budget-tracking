@@ -6,12 +6,28 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { parseAmount } from "@/lib/money";
 import { failTo, text } from "@/lib/form";
+import { cleanIds, safePath, withParam } from "@/lib/paths";
 import { resolveAccountId } from "@/lib/accounts";
 
-const fail = (m: string) => failTo("/transactions", m);
+type Fail = (message: string) => never;
+const defaultFail: Fail = (m) => failTo("/transactions", m);
+const fail = defaultFail;
+
+/** Errors go back to the page the form was on (so the type tab stays), else the list. */
+const failFor = (form: FormData): Fail => {
+  const back = safePath(text(form, "error_to")) ?? "/transactions";
+  return (m) => failTo(back, m);
+};
+
+/** After saving: refresh the list and, when the form asked for it, go back with a "saved" note. */
+function finish(form: FormData, saved: string) {
+  revalidatePath("/transactions");
+  const to = safePath(text(form, "return_to"));
+  if (to) redirect(withParam(to, "saved", saved));
+}
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-async function context() {
+async function context(fail: Fail = defaultFail) {
   const supabase = await createClient();
   const { data } = await supabase.from("households").select("id").limit(1).single();
   if (!data) fail("No household found");
@@ -29,7 +45,7 @@ async function checkCategory(
   if (data!.kind !== kind) fail(`That category is for ${data!.kind}, not ${kind}`);
 }
 
-function readCommon(form: FormData) {
+function readCommon(form: FormData, fail: Fail = defaultFail) {
   const date = text(form, "date");
   const amount = parseAmount(text(form, "amount"));
   if (!DATE.test(date)) fail("Choose a valid date");
@@ -38,7 +54,7 @@ function readCommon(form: FormData) {
 }
 
 /** Replace a transaction's tags with the comma-separated names in `raw`. */
-async function setTags(supabase: SupabaseClient, hid: string, txnId: string, raw: string) {
+async function setTags(supabase: SupabaseClient, hid: string, txnId: string, raw: string, fail: Fail = defaultFail) {
   const names = [...new Set(raw.split(",").map((t) => t.trim().replace(/^#/, "")).filter(Boolean))].slice(0, 20);
   await supabase.from("transaction_tags").delete().eq("transaction_id", txnId);
   if (!names.length) return;
@@ -52,10 +68,11 @@ async function setTags(supabase: SupabaseClient, hid: string, txnId: string, raw
 }
 
 export async function addTransaction(form: FormData) {
-  const { supabase, hid, uid } = await context();
+  const fail = failFor(form);
+  const { supabase, hid, uid } = await context(fail);
   const kind = text(form, "kind");
   if (kind !== "income" && kind !== "expense") fail("Choose income or expense");
-  const { date, amount } = readCommon(form);
+  const { date, amount } = readCommon(form, fail);
   const categoryId = text(form, "category_id") || null;
   await checkCategory(supabase, categoryId, kind, fail);
   const account_id = await resolveAccountId(supabase, hid, uid, form, "account_id", fail);
@@ -69,13 +86,14 @@ export async function addTransaction(form: FormData) {
     created_by: uid,
   }).select("id").single();
   if (error || !data) fail(error?.message ?? "Could not save");
-  await setTags(supabase, hid, data!.id, text(form, "tags"));
-  revalidatePath("/transactions");
+  await setTags(supabase, hid, data!.id, text(form, "tags"), fail);
+  finish(form, "transaction");
 }
 
 export async function addTransfer(form: FormData) {
-  const { supabase, hid, uid } = await context();
-  const { date, amount } = readCommon(form);
+  const fail = failFor(form);
+  const { supabase, hid, uid } = await context(fail);
+  const { date, amount } = readCommon(form, fail);
   const from = await resolveAccountId(supabase, hid, uid, form, "from_id", fail);
   const to = await resolveAccountId(supabase, hid, uid, form, "to_id", fail);
   if (from === to) fail("Choose two different accounts");
@@ -97,7 +115,7 @@ export async function addTransfer(form: FormData) {
     });
     if (feeErr) fail(feeErr.message);
   }
-  revalidatePath("/transactions");
+  finish(form, "transfer");
 }
 
 export async function updateTransaction(form: FormData) {
@@ -153,4 +171,28 @@ export async function deleteTransaction(form: FormData) {
   if (error) fail(error.message);
   revalidatePath("/transactions");
   redirect("/transactions");
+}
+
+export type BulkDeleteResult = { ok: true; count: number } | { ok: false; error: string };
+
+/**
+ * Deletes the chosen transactions. Deleting one side of a transfer removes the other side too
+ * (a database trigger), so balances never drift. Called directly from the list.
+ */
+export async function deleteTransactions(ids: string[]): Promise<BulkDeleteResult> {
+  const clean = cleanIds(ids);
+  if (!clean) return { ok: false, error: "Choose between 1 and 500 transactions." };
+  try {
+    const supabase = await createClient();
+    let count = 0;
+    for (let i = 0; i < clean.length; i += 100) {
+      const { data, error } = await supabase.from("transactions").delete().in("id", clean.slice(i, i + 100)).select("id");
+      if (error) return { ok: false, error: error.message };
+      count += data?.length ?? 0;
+    }
+    revalidatePath("/", "layout");
+    return { ok: true, count };
+  } catch {
+    return { ok: false, error: "Could not reach the server" };
+  }
 }
