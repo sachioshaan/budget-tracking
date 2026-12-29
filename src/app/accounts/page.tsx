@@ -1,9 +1,7 @@
-import { SubmitButton } from "@/components/submit-button";
 import { createClient } from "@/lib/supabase/server";
 import { formatAmount } from "@/lib/money";
-import { addAccount } from "./actions";
 import { AccountEditor } from "./account-editor";
-import { ACCOUNT_TYPES } from "./presets";
+import Link from "next/link";
 import { getT } from "@/lib/i18n/server";
 
 type Account = {
@@ -11,15 +9,13 @@ type Account = {
   currency: string; is_shared: boolean; opening_balance: number; external_ref: string | null;
 };
 
-const input = "rounded-md border border-zinc-300 px-2 py-1 dark:border-zinc-700 dark:bg-zinc-900";
-
 export default async function AccountsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; saved?: string }>;
 }) {
   const tr = await getT();
-  const { error } = await searchParams;
+  const { error, saved } = await searchParams;
   const supabase = await createClient();
   const [{ data: accounts }, { data: balances }, { data: deposits }] = await Promise.all([
     supabase.from("accounts").select("id,parent_id,name,type,currency,is_shared,opening_balance,external_ref")
@@ -40,13 +36,22 @@ export default async function AccountsPage({
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 p-6">
       <header className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">{tr("Accounts")}</h1>
+        <Link href="/accounts/new" className="rounded-md bg-zinc-900 px-3 py-2 text-sm text-white dark:bg-white dark:text-zinc-900">
+          + {tr("Add account")}
+        </Link>
       </header>
 
       {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{tr(error)}</p>}
+      {(saved === "account" || saved === "pocket") && (
+        <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-800">
+          {saved === "pocket" ? tr("Pocket saved.") : tr("Account saved.")}{" "}
+          <Link className="underline" href={`/accounts/new?type=${saved}`}>{tr("Add another")}</Link>
+        </p>
+      )}
 
       {list.length === 0 ? (
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          {tr("No accounts yet. Add your first account below, then add pockets under it.")}</p>
+          {tr("No accounts yet. Add your first account, then add pockets inside it.")}</p>
       ) : (
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
           {tr("Net worth:")} <strong>{formatAmount(netWorth)}</strong>
@@ -73,7 +78,8 @@ export default async function AccountsPage({
                   {formatAmount(total, a.currency)}
                 </span>
               </div>
-              <div className="mt-1">
+              <div className="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1">
+                <Link href={`/accounts/new?type=pocket&parent=${a.id}`} className="text-xs underline">+ {tr("Add pocket")}</Link>
                 <AccountEditor id={a.id} name={a.name} type={a.type} isShared={a.is_shared} opening={a.opening_balance} externalRef={a.external_ref} />
               </div>
               {accDeposits.length > 0 && (
@@ -107,21 +113,6 @@ export default async function AccountsPage({
         })}
       </ul>
 
-      <form action={addAccount} className="flex flex-col gap-2 rounded-md border border-zinc-300 p-4 dark:border-zinc-700">
-        <h2 className="font-medium">{tr("Add account or pocket")}</h2>
-        <input className={input} name="name" placeholder={tr("Name")} required />
-        <select className={input} name="type" defaultValue="checking">
-          {ACCOUNT_TYPES.map((t) => <option key={t} value={t}>{tr(t.replace("_", " "))}</option>)}
-        </select>
-        <select className={input} name="parent_id" defaultValue="">
-          <option value="">{tr("No parent (top-level account)")}</option>
-          {roots.map((r) => <option key={r.id} value={r.id}>{tr("Pocket of {name}", { name: r.name })}</option>)}
-        </select>
-        <input className={input} name="opening" placeholder={tr("Opening balance (e.g. 1.500.000)")} />
-        <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="is_shared" defaultChecked />  {tr("Shared with household")}</label>
-        <SubmitButton className="rounded-md border border-zinc-300 px-3 py-2 dark:border-zinc-700">{tr("Add")}</SubmitButton>
-      </form>
     </main>
   );
 }

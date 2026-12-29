@@ -16,6 +16,6 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/pwa-icon/512", sizes: "512x512", type: "image/png", purpose: "any" },
       { src: "/pwa-icon/maskable", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
-    shortcuts: [{ name: "Quick add", url: "/#quick-add" }, { name: "Transactions", url: "/transactions" }],
+    shortcuts: [{ name: "Add transaction", url: "/transactions/new" }, { name: "Transactions", url: "/transactions" }],
   };
 }

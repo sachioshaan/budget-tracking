@@ -14,7 +14,14 @@ import { useT } from "@/components/i18n-provider";
 type Override = Partial<{ kind: "income" | "expense"; amount: string; date: string; accountId: string; categoryId: string; merchant: string }>;
 
 /** One line in, a filled-in transaction out: "kopi 25rb kemarin", "gaji 8jt", "coffee 4.5k gopay #work". */
-export function QuickAdd({ data, today }: { data: QuickAddData; today: string }) {
+export function QuickAdd({ data, today, returnTo, errorTo, autoFocus = false }: {
+  data: QuickAddData; today: string;
+  /** After saving, go here with a "saved" note (otherwise stay on this page). */
+  returnTo?: string;
+  /** Where to show an error (otherwise the transaction list). */
+  errorTo?: string;
+  autoFocus?: boolean;
+}) {
   const tr = useT();
   const [text, setText] = useState("");
   const [o, setO] = useState<Override>({});
@@ -39,8 +46,8 @@ export function QuickAdd({ data, today }: { data: QuickAddData; today: string })
 
   // The "Add" tab links here: jump straight into typing.
   useEffect(() => {
-    if (window.location.hash === "#quick-add") inputRef.current?.focus();
-  }, []);
+    if (autoFocus || window.location.hash === "#quick-add") inputRef.current?.focus();
+  }, [autoFocus]);
 
   const set = (p: Override) => setO((x) => ({ ...x, ...p }));
   const ready = text.trim().length > 0 && Number(amount.replace(/[^\d.]/g, "")) > 0 && !!accountId;
@@ -79,6 +86,8 @@ export function QuickAdd({ data, today }: { data: QuickAddData; today: string })
           <input type="hidden" name="account_id" value={accountId} />
           <input type="hidden" name="tags" value={parsed.tags.join(",")} />
           <input type="hidden" name="notes" value="" />
+          {returnTo && <input type="hidden" name="return_to" value={returnTo} />}
+          {errorTo && <input type="hidden" name="error_to" value={errorTo} />}
           <SubmitButton className="self-start rounded-md bg-zinc-900 px-3 py-2 text-sm text-white disabled:opacity-40 dark:bg-white dark:text-zinc-900" pendingText="Saving…" disabled={!ready}>
             {tr("Add")}</SubmitButton>
           {!ready && <p className="text-xs text-zinc-500">{!accountId ? tr("Choose an account to continue.") : ""}</p>}

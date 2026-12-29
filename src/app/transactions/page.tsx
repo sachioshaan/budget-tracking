@@ -4,14 +4,11 @@ import { createClient } from "@/lib/supabase/server";
 import { formatAmount } from "@/lib/money";
 import { accountGroups, accountLabelMap } from "@/lib/ledger";
 import { AccountField } from "@/components/account-field";
-import { KindCategory } from "@/components/kind-category";
+import { TransactionList, type ListRow } from "@/components/transaction-list";
 import { budgetPeriod, today } from "@/lib/period";
 import { buttonClass, inputClass } from "@/lib/form";
-import { addTransaction, addTransfer } from "./actions";
 import { applyFilters, resolveFilters, tagJoin, type RawParams } from "./filters";
 import { fetchAll } from "@/lib/fetch-all";
-import { loadQuickAddData } from "@/lib/quick-add-data";
-import { QuickAdd } from "@/components/quick-add";
 import { getI18n } from "@/lib/i18n/server";
 import { localizeMonths } from "@/lib/i18n/core";
 
@@ -32,6 +29,7 @@ export default async function TransactionsPage({
   const { t: tr, locale } = await getI18n();
   const sp = await searchParams;
   const error = typeof sp.error === "string" ? sp.error : undefined;
+  const saved = sp.saved === "transaction" || sp.saved === "transfer" ? sp.saved : undefined;
   const supabase = await createClient();
   const { data: household } = await supabase
     .from("households").select("month_start_day").limit(1).single();
@@ -43,7 +41,6 @@ export default async function TransactionsPage({
     supabase.from("categories").select("id,name,kind").eq("archived", false).order("name"),
     supabase.from("tags").select("id,name").order("name"),
   ]);
-  const quick = await loadQuickAddData(supabase);
   const groups = accountGroups(accounts ?? []);
   const accountName = accountLabelMap(accounts ?? []);
 
@@ -76,12 +73,30 @@ export default async function TransactionsPage({
     const { count: c } = await supabase.from("transactions").select("id", { count: "exact", head: true });
     elsewhere = c ?? 0;
   }
+  // The filter panel starts open when something other than the default period is applied.
+  const filtersActive = !!(f.account || f.category || f.tag || f.kind || f.q || f.min !== undefined || f.max !== undefined);
+  const listRows: ListRow[] = ((rows ?? []) as unknown as Row[]).map((t) => {
+    const tagNames = t.transaction_tags.map((x) => x.tags?.name).filter(Boolean);
+    const isTransfer = t.kind === "transfer";
+    return {
+      id: t.id,
+      isTransfer,
+      title: isTransfer ? (t.notes || tr("Transfer")) : (t.merchant || t.category?.name || tr("Transaction")),
+      subtitle: [
+        t.occurred_on, accountName.get(t.account_id),
+        isTransfer ? tr("transfer") : t.category ? t.category.name : tr("uncategorized"),
+        ...(tagNames.length ? [tagNames.map((n) => `#${n}`).join(" ")] : []),
+      ].join(" · "),
+      amount: Number(t.amount),
+      tone: t.kind === "income" ? "income" : t.kind === "expense" ? "expense" : "neutral",
+    };
+  });
   const total = count ?? 0;
   const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   const qs = (over: Record<string, string>) => {
     const p = new URLSearchParams();
-    for (const [k, v] of Object.entries(sp)) if (typeof v === "string" && k !== "error") p.set(k, v);
+    for (const [k, v] of Object.entries(sp)) if (typeof v === "string" && k !== "error" && k !== "saved") p.set(k, v);
     for (const [k, v] of Object.entries(over)) {
       if (v) p.set(k, v);
       else p.delete(k);
@@ -90,42 +105,24 @@ export default async function TransactionsPage({
   };
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-6">
-      <header className="flex items-center justify-between">
+    <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-5 p-6">
+      <header className="flex items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">{tr("Transactions")}</h1>
+        <Link href="/transactions/new" className="rounded-md bg-zinc-900 px-3 py-2 text-sm text-white dark:bg-white dark:text-zinc-900">
+          + {tr("Add transaction")}
+        </Link>
       </header>
       {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{tr(error)}</p>}
+      {saved && (
+        <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-800">
+          {saved === "transfer" ? tr("Transfer saved.") : tr("Transaction saved.")}{" "}
+          <Link className="underline" href={`/transactions/new${saved === "transfer" ? "?type=transfer" : ""}`}>{tr("Add another")}</Link>
+        </p>
+      )}
 
-      <QuickAdd data={quick} today={today()} />
-
-      <section className="grid gap-4 sm:grid-cols-2">
-        <form action={addTransaction} className="flex flex-col gap-2 rounded-md border border-zinc-300 p-4 dark:border-zinc-700">
-          <h2 className="font-medium">{tr("Add income or expense")}</h2>
-          <input className={inputClass} name="amount" placeholder={tr("Amount (e.g. 25.000)")} inputMode="decimal" required />
-          <KindCategory categories={categories ?? []} />
-          <AccountField name="account_id" options={groups} required />
-          <input className={inputClass} name="merchant" placeholder={tr("Merchant or payee")} />
-          <input className={inputClass} type="date" name="date" defaultValue={today()} required />
-          <input className={inputClass} name="notes" placeholder={tr("Notes")} />
-          <input className={inputClass} name="tags" placeholder={tr("Tags, comma separated")} list="tag-list" />
-          <datalist id="tag-list">{(tags ?? []).map((t) => <option key={t.id} value={t.name} />)}</datalist>
-          <SubmitButton className={`${buttonClass} self-start`}>{tr("Add")}</SubmitButton>
-        </form>
-
-        <form action={addTransfer} className="flex flex-col gap-2 rounded-md border border-zinc-300 p-4 dark:border-zinc-700">
-          <h2 className="font-medium">{tr("Transfer between accounts")}</h2>
-          <AccountField name="from_id" options={groups} placeholder={tr("From account")} required />
-          <AccountField name="to_id" options={groups} placeholder={tr("To account")} required />
-          <input className={inputClass} name="amount" placeholder={tr("Amount")} inputMode="decimal" required />
-          <input className={inputClass} name="fee" placeholder={tr("Fee, if any (e.g. 2.500)")} inputMode="decimal" />
-          <input className={inputClass} type="date" name="date" defaultValue={today()} required />
-          <input className={inputClass} name="notes" placeholder={tr("Notes")} />
-          <p className="text-xs text-zinc-500">{tr("Not counted as income or spending. A fee is saved as a separate expense.")}</p>
-          <SubmitButton className={`${buttonClass} self-start`}>{tr("Transfer")}</SubmitButton>
-        </form>
-      </section>
-
-      <form method="get" className="grid gap-2 rounded-md border border-zinc-300 p-4 text-sm sm:grid-cols-3 dark:border-zinc-700">
+      <details open={filtersActive} className="rounded-md border border-zinc-300 dark:border-zinc-700">
+        <summary className="cursor-pointer px-4 py-2 text-sm font-medium">{tr("Filters")}</summary>
+      <form method="get" className="grid gap-2 border-t border-zinc-200 p-4 text-sm sm:grid-cols-3 dark:border-zinc-800">
         <label className="flex flex-col text-xs">{tr("From")}<input className={inputClass} type="date" name="from" defaultValue={f.from ?? ""} />
         </label>
         <label className="flex flex-col text-xs">{tr("To")}<input className={inputClass} type="date" name="to" defaultValue={f.to ?? ""} />
@@ -162,6 +159,7 @@ export default async function TransactionsPage({
           <a className="ml-auto text-xs underline" href={`/transactions/export?${qs({ page: "" })}`}>{tr("Export CSV")}</a>
         </div>
       </form>
+      </details>
 
       <div className="flex items-center justify-between text-sm">
         {prevPeriod ? <Link className="underline" href={`/transactions?from=${prevPeriod.start}&to=${prevPeriod.end}`}>‹ {localizeMonths(prevPeriod.label, locale)}</Link> : <span />}
@@ -178,38 +176,19 @@ export default async function TransactionsPage({
         <div className="rounded-md bg-zinc-50 p-2 dark:bg-zinc-900">{tr("Net")}<br /><strong>{formatAmount(income - expense)}</strong></div>
       </section>
 
-      <ul className="flex flex-col divide-y divide-zinc-200 dark:divide-zinc-800">
-        {((rows ?? []) as unknown as Row[]).map((t) => {
-          const tagNames = t.transaction_tags.map((x) => x.tags?.name).filter(Boolean);
-          return (
-            <li key={t.id}>
-              <Link href={`/transactions/${t.id}`} className="flex items-start justify-between gap-3 py-2 text-sm hover:bg-zinc-50 dark:hover:bg-zinc-900">
-                <span className="flex min-w-0 flex-col break-words">
-                  <span>{t.kind === "transfer" ? (t.notes || "Transfer") : (t.merchant || t.category?.name || "Transaction")}</span>
-                  <span className="text-xs text-zinc-500">
-                    {t.occurred_on} · {accountName.get(t.account_id)}
-                    {t.kind === "transfer" ? " · transfer" : t.category ? ` · ${t.category.name}` : " · uncategorized"}
-                    {tagNames.length ? ` · ${tagNames.map((n) => `#${n}`).join(" ")}` : ""}
-                  </span>
-                </span>
-                <span className={`shrink-0 ${t.kind === "income" ? "text-green-700" : t.kind === "expense" ? "text-red-700" : "text-zinc-600"}`}>
-                  {formatAmount(Number(t.amount))}
-                </span>
-              </Link>
-            </li>
-          );
-        })}
-        {(rows ?? []).length === 0 && (
-          <li className="py-6 text-center text-sm text-zinc-500">
+      <TransactionList
+        rows={listRows}
+        empty={
+          <>
             {tr("No transactions match these filters.")}
             {elsewhere > 0 && (
               <span className="mt-1 block">
                 {tr("You have {n} in other periods.", { n: elsewhere })} <Link className="underline" href="/transactions?all=1">{tr("Show all time")}</Link>
               </span>
             )}
-          </li>
-        )}
-      </ul>
+          </>
+        }
+      />
 
       <nav className="flex items-center justify-between text-sm">
         {f.page > 1 ? <Link className="underline" href={`/transactions?${qs({ page: String(f.page - 1) })}`}>{tr("Newer")}</Link> : <span />}

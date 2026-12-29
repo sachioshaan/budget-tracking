@@ -120,3 +120,10 @@ English and Indonesian. The language follows the browser the first time (Indones
 EN/ID switch on the More page, sidebar and sign-in page; it is remembered on the device and on the account. All visible text
 goes through `tr("English text")` with the Indonesian in `src/lib/i18n/messages-id.ts`; `npm test` checks that nothing is missing.
 Names you type (accounts, categories, merchants) are not translated.
+
+## Adding things: separate pages
+
+Lists and "add" forms are separate screens. `/transactions/new` (tabs: Quick add, Income / Expense, Transfer) and
+`/accounts/new` (tabs: Account, Pocket) are linked from "+ Add" buttons on their lists and from the Add tab. Forms send
+`return_to` (where to go after saving) and `error_to` (where to show a problem, so the chosen tab stays); both are
+checked by `safePath()` so they can only point inside the app. The transaction list has tick boxes and a bulk delete.
