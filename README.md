@@ -75,3 +75,13 @@ row for review, and saves them through the `import_commit` database function in 
   "the amount of a budget"). Preview, then create the transfers in one step. An income can be distributed once.
 - Run `supabase/migrations/0004_budgets_allocations.sql` for these.
 - Queries that sum many rows page through results (`src/lib/fetch-all.ts`) because Supabase returns at most 1000 rows per request.
+
+## Recurring transactions and savings goals
+
+- **Recurring** (`/recurring`): rent, subscriptions, salary or standing transfers on a weekly, monthly or yearly
+  schedule. "Automatic" items are added when anyone opens the app on or after the due date (including missed days);
+  others wait on the dashboard for you to add or skip. Each date is created once, even if two devices open the app
+  together. Statement imports match these entries instead of duplicating them.
+- **Goals** (`/goals`): a target amount and optional date, linked to the account or pocket that holds the money. Progress
+  follows its balance; the forecast uses your planned monthly amount, or what actually went in over the last 3 months.
+- Run `supabase/migrations/0005_recurring_goals.sql` for these.
