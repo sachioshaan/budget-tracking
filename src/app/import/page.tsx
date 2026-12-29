@@ -8,11 +8,12 @@ import { ImportWizard } from "./wizard";
 
 export default async function ImportPage() {
   const supabase = await createClient();
-  const [{ data: accounts }, { data: categories }, { data: batches }] = await Promise.all([
+  const [{ data: accounts }, { data: categories }, { data: batches }, { data: rules }] = await Promise.all([
     supabase.from("accounts").select("id,name,type,parent_id,external_ref").eq("archived", false),
     supabase.from("categories").select("id,name,kind").eq("archived", false).order("name"),
     supabase.from("import_batches").select("id,created_at,file_name,bank,period,summary")
       .order("created_at", { ascending: false }).limit(20),
+    supabase.from("category_rules").select("id,pattern,category_id,priority,active"),
   ]);
   const list = accounts ?? [];
 
@@ -30,6 +31,7 @@ export default async function ImportPage() {
           groups={accountGroups(list)}
           accounts={list.map((a) => ({ id: a.id, name: a.name, type: a.type, externalRef: a.external_ref }))}
           categories={categories ?? []}
+          rules={rules ?? []}
           commit={commitImport}
         />
       )}

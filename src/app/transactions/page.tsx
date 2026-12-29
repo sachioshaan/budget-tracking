@@ -10,6 +10,8 @@ import { buttonClass, inputClass } from "@/lib/form";
 import { addTransaction, addTransfer } from "./actions";
 import { applyFilters, resolveFilters, tagJoin, type RawParams } from "./filters";
 import { fetchAll } from "@/lib/fetch-all";
+import { loadQuickAddData } from "@/lib/quick-add-data";
+import { QuickAdd } from "@/components/quick-add";
 
 const PAGE_SIZE = 50;
 
@@ -38,6 +40,7 @@ export default async function TransactionsPage({
     supabase.from("categories").select("id,name,kind").eq("archived", false).order("name"),
     supabase.from("tags").select("id,name").order("name"),
   ]);
+  const quick = await loadQuickAddData(supabase);
   const groups = accountGroups(accounts ?? []);
   const accountName = accountLabelMap(accounts ?? []);
 
@@ -90,6 +93,8 @@ export default async function TransactionsPage({
         <Link href="/" className="text-sm underline">Home</Link>
       </header>
       {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+
+      <QuickAdd data={quick} today={today()} />
 
       <section className="grid gap-4 sm:grid-cols-2">
         <form action={addTransaction} className="flex flex-col gap-2 rounded-md border border-zinc-300 p-4 dark:border-zinc-700">

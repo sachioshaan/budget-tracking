@@ -9,6 +9,8 @@ import { fetchAll } from "@/lib/fetch-all";
 import { loadBudgetView } from "@/lib/budget-data";
 import { loadGoals } from "@/lib/goal-data";
 import { postDueRecurring } from "@/lib/auto-post";
+import { loadQuickAddData } from "@/lib/quick-add-data";
+import { QuickAdd } from "@/components/quick-add";
 import { dueOccurrences, type Frequency } from "@/lib/recurring";
 import { createHousehold, joinHousehold } from "./actions";
 
@@ -18,7 +20,7 @@ const input = "rounded-md border border-zinc-300 px-3 py-2 dark:border-zinc-700 
 const card = "rounded-md border border-zinc-300 p-4 dark:border-zinc-700";
 
 const NAV: [string, string][] = [
-  ["/transactions", "Transactions"], ["/budgets", "Budgets"], ["/goals", "Goals"], ["/recurring", "Recurring"], ["/allocations", "Distribute income"],
+  ["/transactions", "Transactions"], ["/budgets", "Budgets"], ["/goals", "Goals"], ["/recurring", "Recurring"], ["/rules", "Category rules"], ["/allocations", "Distribute income"],
   ["/import", "Import"], ["/accounts", "Accounts"], ["/categories", "Categories"], ["/tags", "Tags"],
   ["/deposits", "Deposits"], ["/settings", "Settings"],
 ];
@@ -64,7 +66,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
   // Add automatic recurring entries that came due since the app was last opened.
   await postDueRecurring(supabase, household.id, now);
 
-  const [view, { data: flow }, { data: accounts }, { data: balances }, { data: cats }, { data: deposits }, { data: manualRules }, goals] = await Promise.all([
+  const [view, { data: flow }, { data: accounts }, { data: balances }, { data: cats }, { data: deposits }, { data: manualRules }, goals, quick] = await Promise.all([
     loadBudgetView(supabase, period, now),
     fetchAll<{ kind: string; amount: number; category_id: string | null; occurred_on: string }>((a, b) =>
       supabase.from("transactions").select("kind,amount,category_id,occurred_on")
@@ -78,6 +80,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
     supabase.from("recurring_rules").select("id,name,amount,start_on,frequency,every,next_index,ends_on")
       .eq("active", true).eq("auto_post", false),
     loadGoals(supabase, now),
+    loadQuickAddData(supabase),
   ]);
   const dueRules = (manualRules ?? []).filter((r) => dueOccurrences({ ...r, frequency: r.frequency as Frequency }, now, 1).length > 0);
   const activeGoals = goals.filter((g) => !g.archived).slice(0, 3);
@@ -127,6 +130,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ p
       <nav className="flex flex-wrap gap-x-4 gap-y-2 text-sm underline">
         {NAV.map(([href, label]) => <Link key={href} href={href}>{label}</Link>)}
       </nav>
+
+      <QuickAdd data={quick} today={now} />
 
       <div className="flex items-center justify-between text-sm">
         <Link className="underline" href={`/?p=${prev.start}`}>‹ {prev.label}</Link>

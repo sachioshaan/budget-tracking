@@ -1,0 +1,72 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { AccountPicker } from "@/components/account-picker";
+import { SubmitButton } from "@/components/submit-button";
+import { addTransaction } from "@/app/transactions/actions";
+import { categoryFor } from "@/lib/categorize";
+import { inputClass } from "@/lib/form";
+import { formatAmount } from "@/lib/money";
+import { parseQuickAdd } from "@/lib/quick-add";
+import type { QuickAddData } from "@/lib/quick-add-data";
+
+type Override = Partial<{ kind: "income" | "expense"; amount: string; date: string; accountId: string; categoryId: string; merchant: string }>;
+
+/** One line in, a filled-in transaction out: "kopi 25rb kemarin", "gaji 8jt", "coffee 4.5k gopay #work". */
+export function QuickAdd({ data, today }: { data: QuickAddData; today: string }) {
+  const [text, setText] = useState("");
+  const [o, setO] = useState<Override>({});
+  const parsed = useMemo(() => parseQuickAdd(text, { today, accounts: data.accounts }), [text, today, data.accounts]);
+
+  const kind = o.kind ?? parsed.kind;
+  const amount = o.amount ?? (parsed.amount !== null ? String(parsed.amount / 100) : "");
+  const accountId = o.accountId ?? parsed.accountId ?? data.defaultAccountId;
+  const merchant = o.merchant ?? parsed.merchant;
+  const ruleCategory = categoryFor(data.rules, data.categories, `${merchant} ${text}`, kind) ?? "";
+  const category = data.categories.some((c) => c.id === (o.categoryId ?? ruleCategory) && c.kind === kind) ? (o.categoryId ?? ruleCategory) : "";
+  const date = o.date ?? parsed.date;
+  const set = (p: Override) => setO((x) => ({ ...x, ...p }));
+  const ready = text.trim().length > 0 && Number(amount.replace(/[^\d.]/g, "")) > 0 && !!accountId;
+
+  return (
+    <form
+      className="flex flex-col gap-2 rounded-md border border-zinc-300 p-4 dark:border-zinc-700"
+      action={async (fd) => { await addTransaction(fd); setText(""); setO({}); }}
+    >
+      <label className="font-medium" htmlFor="quick-add-text">Quick add</label>
+      <input
+        id="quick-add-text" className={`${inputClass} py-2 text-base`} value={text} autoComplete="off"
+        onChange={(e) => { setText(e.target.value); setO({}); }}
+        placeholder="kopi 25rb kemarin · gaji 8jt · lunch 45.000 bca #work"
+      />
+      {text.trim() && (
+        <div className="flex flex-col gap-2 text-sm">
+          <p className="text-xs text-zinc-500">
+            {amount ? `${kind === "income" ? "Income" : "Expense"} of ${formatAmount(Math.round(Number(amount.replace(/[^\d.]/g, "")) * 100))}` : "I could not find an amount. Type one like 25rb, 25.000 or 1,5jt."}
+          </p>
+          <div className="grid grid-cols-2 gap-2">
+            <select className={inputClass} name="kind" value={kind} onChange={(e) => set({ kind: e.target.value as "income" | "expense", categoryId: "" })} aria-label="Type">
+              <option value="expense">Expense</option>
+              <option value="income">Income</option>
+            </select>
+            <input className={inputClass} name="amount" value={amount} onChange={(e) => set({ amount: e.target.value })} inputMode="decimal" aria-label="Amount" placeholder="Amount" />
+            <input className={inputClass} type="date" name="date" value={date} onChange={(e) => set({ date: e.target.value })} aria-label="Date" />
+            <select className={inputClass} name="category_id" value={category} onChange={(e) => set({ categoryId: e.target.value })} aria-label="Category">
+              <option value="">No category</option>
+              {data.categories.filter((c) => c.kind === kind).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+            </select>
+          </div>
+          <input className={inputClass} name="merchant" value={merchant} onChange={(e) => set({ merchant: e.target.value })} aria-label="Merchant or payee" placeholder="What was it" />
+          <AccountPicker options={data.groups} value={accountId} onChange={(v) => set({ accountId: v })} placeholder="Choose account" label="Account" />
+          <input type="hidden" name="account_id" value={accountId} />
+          <input type="hidden" name="tags" value={parsed.tags.join(",")} />
+          <input type="hidden" name="notes" value="" />
+          <SubmitButton className="self-start rounded-md bg-zinc-900 px-3 py-2 text-sm text-white disabled:opacity-40 dark:bg-white dark:text-zinc-900" pendingText="Saving…" disabled={!ready}>
+            Add
+          </SubmitButton>
+          {!ready && <p className="text-xs text-zinc-500">{!accountId ? "Choose an account to continue." : ""}</p>}
+        </div>
+      )}
+    </form>
+  );
+}
