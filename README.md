@@ -95,3 +95,28 @@ row for review, and saves them through the `import_commit` database function in 
   and applied in one step to transactions that have no category. Create one while editing a transaction by ticking
   "Always use this category for this merchant".
 - Run `supabase/migrations/0006_category_rules.sql` for the rules.
+
+## App shell, install and offline
+
+- Navigation: a sidebar on large screens and a bottom bar on phones (Home, Transactions, Add, Budgets, More). The middle
+  button jumps to quick add. `/more` lists everything, with Install and Sign out.
+- Install: `manifest.ts`, generated icons at `/pwa-icon/*`, and `public/sw.js`. On Android/desktop Chrome use "Install app" on
+  the More page; on iPhone use Share, then Add to Home Screen.
+- Offline: the service worker keeps only the app's own static files. Pages with your data are never cached. With no
+  connection it shows `public/offline.html`, a small form that saves entries on the phone (`bt-queue`); they are sent when
+  the app is opened online, once each (`client_id` is unique). The account and category list it offers is refreshed whenever
+  the dashboard or Transactions page loads, and removed on the sign-in page.
+- Run `supabase/migrations/0007_offline_entries.sql`.
+
+## Alerts
+
+`/alerts` and the dashboard list what needs attention: budgets over their limit, at your warning level (default 80%, set in
+Settings) or heading over at the current pace, recurring items due, deposits maturing within 7 days (or overdue), goals behind
+schedule. They appear when the app is opened; nothing is sent as a notification. Run `supabase/migrations/0008_alert_threshold.sql`.
+
+## Languages
+
+English and Indonesian. The language follows the browser the first time (Indonesian browsers get Indonesian), then the
+EN/ID switch on the More page, sidebar and sign-in page; it is remembered on the device and on the account. All visible text
+goes through `tr("English text")` with the Indonesian in `src/lib/i18n/messages-id.ts`; `npm test` checks that nothing is missing.
+Names you type (accounts, categories, merchants) are not translated.

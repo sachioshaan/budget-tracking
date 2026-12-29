@@ -5,8 +5,10 @@ import { accountGroups } from "@/lib/ledger";
 import { buttonClass } from "@/lib/form";
 import { commitImport, undoImport } from "./actions";
 import { ImportWizard } from "./wizard";
+import { getT } from "@/lib/i18n/server";
 
 export default async function ImportPage() {
+  const tr = await getT();
   const supabase = await createClient();
   const [{ data: accounts }, { data: categories }, { data: batches }, { data: rules }] = await Promise.all([
     supabase.from("accounts").select("id,name,type,parent_id,external_ref").eq("archived", false),
@@ -20,12 +22,11 @@ export default async function ImportPage() {
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-6">
       <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Import statements</h1>
-        <Link href="/" className="text-sm underline">Home</Link>
+        <h1 className="text-2xl font-semibold">{tr("Import statements")}</h1>
       </header>
 
       {list.length === 0 ? (
-        <p className="text-sm">Add your accounts first on the <Link className="underline" href="/accounts">Accounts</Link> page.</p>
+        <p className="text-sm">{tr("Add your accounts first on the")} <Link className="underline" href="/accounts">{tr("Accounts")}</Link> page.</p>
       ) : (
         <ImportWizard
           groups={accountGroups(list)}
@@ -37,7 +38,7 @@ export default async function ImportPage() {
       )}
 
       <section>
-        <h2 className="mb-2 font-medium">Past imports</h2>
+        <h2 className="mb-2 font-medium">{tr("Past imports")}</h2>
         <ul className="flex flex-col gap-2">
           {(batches ?? []).map((b) => (
             <li key={b.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -48,19 +49,17 @@ export default async function ImportPage() {
                 </span>
               </span>
               <details>
-                <summary className="cursor-pointer text-xs text-red-600 underline">Undo</summary>
+                <summary className="cursor-pointer text-xs text-red-600 underline">{tr("Undo")}</summary>
                 <form action={undoImport} className="mt-1">
                   <input type="hidden" name="id" value={b.id} />
                   <p className="mb-1 max-w-xs text-xs">
-                    Removes everything this import added, including the other side of its transfers.
-                    Entries you made by hand and only matched are kept.
-                  </p>
-                  <SubmitButton className={`${buttonClass} text-red-600`}>Yes, undo this import</SubmitButton>
+                    {tr("Removes everything this import added, including the other side of its transfers. Entries you made by hand and only matched are kept.")}</p>
+                  <SubmitButton className={`${buttonClass} text-red-600`}>{tr("Yes, undo this import")}</SubmitButton>
                 </form>
               </details>
             </li>
           ))}
-          {(batches ?? []).length === 0 && <li className="text-sm text-zinc-500">Nothing imported yet.</li>}
+          {(batches ?? []).length === 0 && <li className="text-sm text-zinc-500">{tr("Nothing imported yet.")}</li>}
         </ul>
       </section>
     </main>

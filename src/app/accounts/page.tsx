@@ -1,10 +1,10 @@
 import { SubmitButton } from "@/components/submit-button";
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { formatAmount } from "@/lib/money";
 import { addAccount } from "./actions";
 import { AccountEditor } from "./account-editor";
 import { ACCOUNT_TYPES } from "./presets";
+import { getT } from "@/lib/i18n/server";
 
 type Account = {
   id: string; parent_id: string | null; name: string; type: string;
@@ -18,6 +18,7 @@ export default async function AccountsPage({
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
+  const tr = await getT();
   const { error } = await searchParams;
   const supabase = await createClient();
   const [{ data: accounts }, { data: balances }, { data: deposits }] = await Promise.all([
@@ -38,19 +39,17 @@ export default async function AccountsPage({
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 p-6">
       <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Accounts</h1>
-        <Link href="/" className="text-sm underline">Home</Link>
+        <h1 className="text-2xl font-semibold">{tr("Accounts")}</h1>
       </header>
 
-      {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{tr(error)}</p>}
 
       {list.length === 0 ? (
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          No accounts yet. Add your first account below, then add pockets under it.
-        </p>
+          {tr("No accounts yet. Add your first account below, then add pockets under it.")}</p>
       ) : (
         <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Net worth: <strong>{formatAmount(netWorth)}</strong>
+          {tr("Net worth:")} <strong>{formatAmount(netWorth)}</strong>
         </p>
       )}
 
@@ -66,11 +65,11 @@ export default async function AccountsPage({
                 <h2 className="min-w-0 break-words font-medium">
                   {a.name}{" "}
                   <span className="text-xs text-zinc-500">
-                    {a.type.replace("_", " ")}{a.is_shared ? "" : " · personal"}
+                    {tr(a.type.replace("_", " "))}{a.is_shared ? "" : ` · ${tr("personal")}`}
                   </span>
                 </h2>
                 <span className="font-medium">
-                  {children.length > 0 && <span className="mr-1 text-xs font-normal text-zinc-500">total</span>}
+                  {children.length > 0 && <span className="mr-1 text-xs font-normal text-zinc-500">{tr("total")}</span>}
                   {formatAmount(total, a.currency)}
                 </span>
               </div>
@@ -81,7 +80,7 @@ export default async function AccountsPage({
                 <ul className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">
                   {accDeposits.map((d) => (
                     <li key={d.name}>
-                      {d.name}: {formatAmount(Number(d.principal))} at {d.interest_rate_pct}% p.a., matures {d.maturity_date}
+                      {tr("{name}: {amount} at {rate}% p.a., matures {date}", { name: d.name, amount: formatAmount(Number(d.principal)), rate: d.interest_rate_pct, date: d.maturity_date })}
                     </li>
                   ))}
                 </ul>
@@ -89,13 +88,13 @@ export default async function AccountsPage({
               {children.length > 0 && (
                 <ul className="mt-3 flex flex-col gap-2 border-t border-zinc-200 pt-3 dark:border-zinc-800">
                   <li className="flex items-center justify-between text-sm">
-                    <span>Main balance <span className="text-xs text-zinc-500">(held directly on {a.name})</span></span>
+                    <span>{tr("Main balance")} <span className="text-xs text-zinc-500">{tr("(held directly on {name})", { name: a.name })}</span></span>
                     <span>{formatAmount(own, a.currency)}</span>
                   </li>
                   {children.map((c) => (
                     <li key={c.id} className="flex flex-col gap-1 text-sm">
                       <div className="flex items-center justify-between">
-                        <span>{c.name} <span className="text-xs text-zinc-500">pocket</span></span>
+                        <span>{c.name} <span className="text-xs text-zinc-500">{tr("pocket")}</span></span>
                         <span>{formatAmount(balance.get(c.id) ?? 0, c.currency)}</span>
                       </div>
                       <AccountEditor id={c.id} name={c.name} type={c.type} isShared={c.is_shared} opening={c.opening_balance} externalRef={c.external_ref} />
@@ -109,20 +108,19 @@ export default async function AccountsPage({
       </ul>
 
       <form action={addAccount} className="flex flex-col gap-2 rounded-md border border-zinc-300 p-4 dark:border-zinc-700">
-        <h2 className="font-medium">Add account or pocket</h2>
-        <input className={input} name="name" placeholder="Name" required />
+        <h2 className="font-medium">{tr("Add account or pocket")}</h2>
+        <input className={input} name="name" placeholder={tr("Name")} required />
         <select className={input} name="type" defaultValue="checking">
-          {ACCOUNT_TYPES.map((t) => <option key={t} value={t}>{t.replace("_", " ")}</option>)}
+          {ACCOUNT_TYPES.map((t) => <option key={t} value={t}>{tr(t.replace("_", " "))}</option>)}
         </select>
         <select className={input} name="parent_id" defaultValue="">
-          <option value="">No parent (top-level account)</option>
-          {roots.map((r) => <option key={r.id} value={r.id}>Pocket of {r.name}</option>)}
+          <option value="">{tr("No parent (top-level account)")}</option>
+          {roots.map((r) => <option key={r.id} value={r.id}>{tr("Pocket of {name}", { name: r.name })}</option>)}
         </select>
-        <input className={input} name="opening" placeholder="Opening balance (e.g. 1.500.000)" />
+        <input className={input} name="opening" placeholder={tr("Opening balance (e.g. 1.500.000)")} />
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" name="is_shared" defaultChecked /> Shared with household
-        </label>
-        <SubmitButton className="rounded-md border border-zinc-300 px-3 py-2 dark:border-zinc-700">Add</SubmitButton>
+          <input type="checkbox" name="is_shared" defaultChecked />  {tr("Shared with household")}</label>
+        <SubmitButton className="rounded-md border border-zinc-300 px-3 py-2 dark:border-zinc-700">{tr("Add")}</SubmitButton>
       </form>
     </main>
   );

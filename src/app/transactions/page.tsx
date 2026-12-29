@@ -12,6 +12,8 @@ import { applyFilters, resolveFilters, tagJoin, type RawParams } from "./filters
 import { fetchAll } from "@/lib/fetch-all";
 import { loadQuickAddData } from "@/lib/quick-add-data";
 import { QuickAdd } from "@/components/quick-add";
+import { getI18n } from "@/lib/i18n/server";
+import { localizeMonths } from "@/lib/i18n/core";
 
 const PAGE_SIZE = 50;
 
@@ -27,12 +29,13 @@ export default async function TransactionsPage({
 }: {
   searchParams: Promise<RawParams>;
 }) {
+  const { t: tr, locale } = await getI18n();
   const sp = await searchParams;
   const error = typeof sp.error === "string" ? sp.error : undefined;
   const supabase = await createClient();
   const { data: household } = await supabase
     .from("households").select("month_start_day").limit(1).single();
-  if (!household) return <main className="p-6">Create a household first.</main>;
+  if (!household) return <main className="p-6">{tr("Create a household first.")}</main>;
 
   const f = resolveFilters(sp, household.month_start_day);
   const [{ data: accounts }, { data: categories }, { data: tags }] = await Promise.all([
@@ -89,100 +92,90 @@ export default async function TransactionsPage({
   return (
     <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col gap-6 p-6">
       <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Transactions</h1>
-        <Link href="/" className="text-sm underline">Home</Link>
+        <h1 className="text-2xl font-semibold">{tr("Transactions")}</h1>
       </header>
-      {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{error}</p>}
+      {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{tr(error)}</p>}
 
       <QuickAdd data={quick} today={today()} />
 
       <section className="grid gap-4 sm:grid-cols-2">
         <form action={addTransaction} className="flex flex-col gap-2 rounded-md border border-zinc-300 p-4 dark:border-zinc-700">
-          <h2 className="font-medium">Add income or expense</h2>
-          <input className={inputClass} name="amount" placeholder="Amount (e.g. 25.000)" inputMode="decimal" required />
+          <h2 className="font-medium">{tr("Add income or expense")}</h2>
+          <input className={inputClass} name="amount" placeholder={tr("Amount (e.g. 25.000)")} inputMode="decimal" required />
           <KindCategory categories={categories ?? []} />
           <AccountField name="account_id" options={groups} required />
-          <input className={inputClass} name="merchant" placeholder="Merchant or payee" />
+          <input className={inputClass} name="merchant" placeholder={tr("Merchant or payee")} />
           <input className={inputClass} type="date" name="date" defaultValue={today()} required />
-          <input className={inputClass} name="notes" placeholder="Notes" />
-          <input className={inputClass} name="tags" placeholder="Tags, comma separated" list="tag-list" />
+          <input className={inputClass} name="notes" placeholder={tr("Notes")} />
+          <input className={inputClass} name="tags" placeholder={tr("Tags, comma separated")} list="tag-list" />
           <datalist id="tag-list">{(tags ?? []).map((t) => <option key={t.id} value={t.name} />)}</datalist>
-          <SubmitButton className={`${buttonClass} self-start`}>Add</SubmitButton>
+          <SubmitButton className={`${buttonClass} self-start`}>{tr("Add")}</SubmitButton>
         </form>
 
         <form action={addTransfer} className="flex flex-col gap-2 rounded-md border border-zinc-300 p-4 dark:border-zinc-700">
-          <h2 className="font-medium">Transfer between accounts</h2>
-          <AccountField name="from_id" options={groups} placeholder="From account" required />
-          <AccountField name="to_id" options={groups} placeholder="To account" required />
-          <input className={inputClass} name="amount" placeholder="Amount" inputMode="decimal" required />
-          <input className={inputClass} name="fee" placeholder="Fee, if any (e.g. 2.500)" inputMode="decimal" />
+          <h2 className="font-medium">{tr("Transfer between accounts")}</h2>
+          <AccountField name="from_id" options={groups} placeholder={tr("From account")} required />
+          <AccountField name="to_id" options={groups} placeholder={tr("To account")} required />
+          <input className={inputClass} name="amount" placeholder={tr("Amount")} inputMode="decimal" required />
+          <input className={inputClass} name="fee" placeholder={tr("Fee, if any (e.g. 2.500)")} inputMode="decimal" />
           <input className={inputClass} type="date" name="date" defaultValue={today()} required />
-          <input className={inputClass} name="notes" placeholder="Notes" />
-          <p className="text-xs text-zinc-500">Not counted as income or spending. A fee is saved as a separate expense.</p>
-          <SubmitButton className={`${buttonClass} self-start`}>Transfer</SubmitButton>
+          <input className={inputClass} name="notes" placeholder={tr("Notes")} />
+          <p className="text-xs text-zinc-500">{tr("Not counted as income or spending. A fee is saved as a separate expense.")}</p>
+          <SubmitButton className={`${buttonClass} self-start`}>{tr("Transfer")}</SubmitButton>
         </form>
       </section>
 
       <form method="get" className="grid gap-2 rounded-md border border-zinc-300 p-4 text-sm sm:grid-cols-3 dark:border-zinc-700">
-        <label className="flex flex-col text-xs">From
-          <input className={inputClass} type="date" name="from" defaultValue={f.from ?? ""} />
+        <label className="flex flex-col text-xs">{tr("From")}<input className={inputClass} type="date" name="from" defaultValue={f.from ?? ""} />
         </label>
-        <label className="flex flex-col text-xs">To
-          <input className={inputClass} type="date" name="to" defaultValue={f.to ?? ""} />
+        <label className="flex flex-col text-xs">{tr("To")}<input className={inputClass} type="date" name="to" defaultValue={f.to ?? ""} />
         </label>
-        <label className="flex flex-col text-xs">Search
-          <input className={inputClass} name="q" defaultValue={f.q ?? ""} placeholder="Merchant or notes" />
+        <label className="flex flex-col text-xs">{tr("Search")}<input className={inputClass} name="q" defaultValue={f.q ?? ""} placeholder={tr("Merchant or notes")} />
         </label>
-        <label className="flex flex-col text-xs">Account
-          <AccountField name="account" options={groups} allowNew={false} allLabel="All" defaultValue={f.account ?? ""} />
+        <label className="flex flex-col text-xs">{tr("Account")}<AccountField name="account" options={groups} allowNew={false} allLabel="All" defaultValue={f.account ?? ""} />
         </label>
-        <label className="flex flex-col text-xs">Category
-          <select className={inputClass} name="category" defaultValue={f.category ?? ""}>
-            <option value="">All</option>
+        <label className="flex flex-col text-xs">{tr("Category")}<select className={inputClass} name="category" defaultValue={f.category ?? ""}>
+            <option value="">{tr("All")}</option>
             {(categories ?? []).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>
         </label>
-        <label className="flex flex-col text-xs">Tag
-          <select className={inputClass} name="tag" defaultValue={f.tag ?? ""}>
-            <option value="">All</option>
+        <label className="flex flex-col text-xs">{tr("Tag")}<select className={inputClass} name="tag" defaultValue={f.tag ?? ""}>
+            <option value="">{tr("All")}</option>
             {(tags ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
         </label>
-        <label className="flex flex-col text-xs">Type
-          <select className={inputClass} name="kind" defaultValue={f.kind ?? ""}>
-            <option value="">All</option>
-            <option value="expense">Expense</option>
-            <option value="income">Income</option>
-            <option value="transfer">Transfer</option>
+        <label className="flex flex-col text-xs">{tr("Type")}<select className={inputClass} name="kind" defaultValue={f.kind ?? ""}>
+            <option value="">{tr("All")}</option>
+            <option value="expense">{tr("Expense")}</option>
+            <option value="income">{tr("Income")}</option>
+            <option value="transfer">{tr("Transfer")}</option>
           </select>
         </label>
-        <label className="flex flex-col text-xs">Min amount
-          <input className={inputClass} name="min" defaultValue={f.min !== undefined ? f.min / 100 : ""} />
+        <label className="flex flex-col text-xs">{tr("Min amount")}<input className={inputClass} name="min" defaultValue={f.min !== undefined ? f.min / 100 : ""} />
         </label>
-        <label className="flex flex-col text-xs">Max amount
-          <input className={inputClass} name="max" defaultValue={f.max !== undefined ? f.max / 100 : ""} />
+        <label className="flex flex-col text-xs">{tr("Max amount")}<input className={inputClass} name="max" defaultValue={f.max !== undefined ? f.max / 100 : ""} />
         </label>
         <div className="flex items-center gap-3 sm:col-span-3">
-          <SubmitButton className={buttonClass}>Apply filters</SubmitButton>
-          <Link className="text-xs underline" href="/transactions">This budget period ({period.label})</Link>
-          <Link className="text-xs underline" href="/transactions?all=1">All time</Link>
-          <a className="ml-auto text-xs underline" href={`/transactions/export?${qs({ page: "" })}`}>Export CSV</a>
+          <SubmitButton className={buttonClass}>{tr("Apply filters")}</SubmitButton>
+          <Link className="text-xs underline" href="/transactions">{tr("This budget period ({period})", { period: localizeMonths(period.label, locale) })}</Link>
+          <Link className="text-xs underline" href="/transactions?all=1">{tr("All time")}</Link>
+          <a className="ml-auto text-xs underline" href={`/transactions/export?${qs({ page: "" })}`}>{tr("Export CSV")}</a>
         </div>
       </form>
 
       <div className="flex items-center justify-between text-sm">
-        {prevPeriod ? <Link className="underline" href={`/transactions?from=${prevPeriod.start}&to=${prevPeriod.end}`}>‹ {prevPeriod.label}</Link> : <span />}
+        {prevPeriod ? <Link className="underline" href={`/transactions?from=${prevPeriod.start}&to=${prevPeriod.end}`}>‹ {localizeMonths(prevPeriod.label, locale)}</Link> : <span />}
         <span className="font-medium">
-          {f.all ? "All time" : isWholePeriod ? shown!.label : `${f.from ?? "…"} to ${f.to ?? "…"}`}
+          {f.all ? tr("All time") : isWholePeriod ? localizeMonths(shown!.label, locale) : tr("{from} to {to}", { from: f.from ?? "…", to: f.to ?? "…" })}
           <span className="block text-center text-xs font-normal text-zinc-500">{f.all ? "" : `${f.from ?? ""} – ${f.to ?? ""}`}</span>
         </span>
-        {nextPeriod ? <Link className="underline" href={`/transactions?from=${nextPeriod.start}&to=${nextPeriod.end}`}>{nextPeriod.label} ›</Link> : <span />}
+        {nextPeriod ? <Link className="underline" href={`/transactions?from=${nextPeriod.start}&to=${nextPeriod.end}`}>{localizeMonths(nextPeriod.label, locale)} ›</Link> : <span />}
       </div>
 
       <section className="grid grid-cols-3 gap-2 text-center text-sm">
-        <div className="rounded-md bg-zinc-50 p-2 dark:bg-zinc-900">Income<br /><strong className="text-green-700">{formatAmount(income)}</strong></div>
-        <div className="rounded-md bg-zinc-50 p-2 dark:bg-zinc-900">Spending<br /><strong className="text-red-700">{formatAmount(expense)}</strong></div>
-        <div className="rounded-md bg-zinc-50 p-2 dark:bg-zinc-900">Net<br /><strong>{formatAmount(income - expense)}</strong></div>
+        <div className="rounded-md bg-zinc-50 p-2 dark:bg-zinc-900">{tr("Income")}<br /><strong className="text-green-700">{formatAmount(income)}</strong></div>
+        <div className="rounded-md bg-zinc-50 p-2 dark:bg-zinc-900">{tr("Spending")}<br /><strong className="text-red-700">{formatAmount(expense)}</strong></div>
+        <div className="rounded-md bg-zinc-50 p-2 dark:bg-zinc-900">{tr("Net")}<br /><strong>{formatAmount(income - expense)}</strong></div>
       </section>
 
       <ul className="flex flex-col divide-y divide-zinc-200 dark:divide-zinc-800">
@@ -208,10 +201,10 @@ export default async function TransactionsPage({
         })}
         {(rows ?? []).length === 0 && (
           <li className="py-6 text-center text-sm text-zinc-500">
-            No transactions match these filters.
+            {tr("No transactions match these filters.")}
             {elsewhere > 0 && (
               <span className="mt-1 block">
-                You have {elsewhere} in other periods. <Link className="underline" href="/transactions?all=1">Show all time</Link>
+                {tr("You have {n} in other periods.", { n: elsewhere })} <Link className="underline" href="/transactions?all=1">{tr("Show all time")}</Link>
               </span>
             )}
           </li>
@@ -219,9 +212,9 @@ export default async function TransactionsPage({
       </ul>
 
       <nav className="flex items-center justify-between text-sm">
-        {f.page > 1 ? <Link className="underline" href={`/transactions?${qs({ page: String(f.page - 1) })}`}>Newer</Link> : <span />}
-        <span className="text-xs text-zinc-500">Page {f.page} of {pages} · {total} transactions</span>
-        {f.page < pages ? <Link className="underline" href={`/transactions?${qs({ page: String(f.page + 1) })}`}>Older</Link> : <span />}
+        {f.page > 1 ? <Link className="underline" href={`/transactions?${qs({ page: String(f.page - 1) })}`}>{tr("Newer")}</Link> : <span />}
+        <span className="text-xs text-zinc-500">{tr("Page {page} of {pages} · {total} transactions", { page: f.page, pages, total })}</span>
+        {f.page < pages ? <Link className="underline" href={`/transactions?${qs({ page: String(f.page + 1) })}`}>{tr("Older")}</Link> : <span />}
       </nav>
     </main>
   );

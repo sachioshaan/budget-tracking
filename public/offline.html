@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#09090b">
+<title>Offline · Budget Tracker</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.4 system-ui, sans-serif; margin: 0; padding: 20px; max-width: 28rem; margin-inline: auto; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  p, label { font-size: .9rem; } .muted { color: #71717a; font-size: .8rem; }
+  form { display: grid; gap: 8px; margin: 16px 0; padding: 14px; border: 1px solid #a1a1aa66; border-radius: 8px; }
+  input, select, button { font: inherit; padding: 8px; border-radius: 6px; border: 1px solid #a1a1aa; background: transparent; color: inherit; }
+  button { cursor: pointer; } button.primary { background: #18181b; color: #fff; border-color: #18181b; }
+  @media (prefers-color-scheme: dark) { button.primary { background: #fff; color: #18181b; border-color: #fff; } }
+  ul { list-style: none; padding: 0; } li { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid #a1a1aa44; font-size: .9rem; }
+  .ok { color: #15803d; }
+</style>
+</head>
+<body>
+<h1 data-t>You are offline</h1>
+<p class="muted" data-t>You can still note down spending. It is saved on this phone and added to your budget when you are back online and open the app.</p>
+
+<form id="f">
+  <div><label><input type="radio" name="kind" value="expense" checked> <span data-t>Expense</span></label> &nbsp; <label><input type="radio" name="kind" value="income"> <span data-t>Income</span></label></div>
+  <input name="amount" inputmode="decimal" data-p="Amount (e.g. 25000)" placeholder="Amount (e.g. 25000)" required>
+  <input name="merchant" data-p="What was it" placeholder="What was it">
+  <select name="account" required></select>
+  <select name="category"></select>
+  <input type="date" name="date" required>
+  <button class="primary" data-t>Save on this phone</button>
+  <p id="msg" class="ok" role="status"></p>
+</form>
+
+<h2 style="font-size:1rem"><span data-t>Waiting to be added</span> <span id="count" class="muted"></span></h2>
+<ul id="list"></ul>
+<p><button onclick="location.href='/'" data-t>Try again</button></p>
+<p id="nodata" class="muted" hidden data-t>Open the app once while online so your accounts are available here.</p>
+
+<script>
+(function () {
+  var QUEUE = "bt-queue", DATA = "bt-offline-data";
+  var ID = {
+    "You are offline": "Anda sedang offline",
+    "You can still note down spending. It is saved on this phone and added to your budget when you are back online and open the app.": "Anda tetap bisa mencatat pengeluaran. Catatan disimpan di ponsel ini dan ditambahkan ke anggaran saat Anda kembali online dan membuka aplikasi.",
+    "Expense": "Pengeluaran", "Income": "Pemasukan",
+    "Amount (e.g. 25000)": "Jumlah (mis. 25000)", "What was it": "Untuk apa",
+    "Save on this phone": "Simpan di ponsel ini", "Waiting to be added": "Menunggu ditambahkan",
+    "Try again": "Coba lagi", "Remove": "Hapus", "No category": "Tanpa kategori", "Nothing waiting.": "Tidak ada yang menunggu.",
+    "Enter a valid amount.": "Masukkan jumlah yang valid.", "Saved on this phone.": "Tersimpan di ponsel ini.",
+    "Open the app once while online so your accounts are available here.": "Buka aplikasi sekali saat online agar rekening Anda tersedia di sini."
+  };
+  var isId = false; try { isId = localStorage.getItem("bt-locale") === "id"; } catch (e) {}
+  function tr(s) { return isId && ID[s] ? ID[s] : s; }
+  if (isId) {
+    document.documentElement.lang = "id"; document.title = "Offline · Budget Tracker";
+    Array.prototype.forEach.call(document.querySelectorAll("[data-t]"), function (el) { el.textContent = tr(el.textContent); });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-p]"), function (el) { el.placeholder = tr(el.getAttribute("data-p")); });
+  }
+  var data; try { data = JSON.parse(localStorage.getItem(DATA) || "null"); } catch (e) {}
+  var f = document.getElementById("f");
+  var today = new Date(); today.setMinutes(today.getMinutes() - today.getTimezoneOffset());
+  f.date.value = today.toISOString().slice(0, 10);
+
+  function queue() { try { return JSON.parse(localStorage.getItem(QUEUE) || "[]"); } catch (e) { return []; } }
+  function save(q) { localStorage.setItem(QUEUE, JSON.stringify(q)); render(); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]; }); }
+
+  if (!data || !data.accounts || !data.accounts.length) { document.getElementById("nodata").hidden = false; f.hidden = true; }
+  else {
+    f.account.innerHTML = data.accounts.map(function (a) { return '<option value="' + esc(a.id) + '"' + (a.id === data.defaultAccountId ? " selected" : "") + ">" + esc(a.label) + "</option>"; }).join("");
+  }
+  function fillCategories() {
+    if (!data) return;
+    var kind = f.kind.value;
+    f.category.innerHTML = '<option value="">' + tr("No category") + '</option>' + (data.categories || []).filter(function (c) { return c.kind === kind; })
+      .map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.name) + "</option>"; }).join("");
+  }
+  fillCategories();
+  Array.prototype.forEach.call(f.querySelectorAll("input[name=kind]"), function (r) { r.addEventListener("change", fillCategories); });
+
+  function render() {
+    var q = queue(), list = document.getElementById("list");
+    document.getElementById("count").textContent = q.length ? "(" + q.length + ")" : "";
+    list.innerHTML = q.length ? q.map(function (e, i) {
+      return "<li><span>" + esc(e.date) + " · " + esc(e.merchant || (e.kind === "income" ? "Income" : "Expense")) + " · " + esc(e.amount) +
+        '</span><button data-i="' + i + '">' + tr("Remove") + '</button></li>';
+    }).join("") : '<li class="muted">' + tr("Nothing waiting.") + '</li>';
+  }
+  document.getElementById("list").addEventListener("click", function (ev) {
+    var i = ev.target && ev.target.getAttribute && ev.target.getAttribute("data-i");
+    if (i === null || i === undefined) return;
+    var q = queue(); q.splice(Number(i), 1); save(q);
+  });
+
+  f.addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var amount = f.amount.value.replace(/\s/g, "");
+    if (!/^[\d.,]+$/.test(amount) || !Number(amount.replace(/[.,]/g, ""))) { document.getElementById("msg").textContent = tr("Enter a valid amount."); return; }
+    var q = queue();
+    q.push({
+      client_id: (crypto.randomUUID ? crypto.randomUUID() : "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3 | 8)).toString(16); })),
+      kind: f.kind.value, amount: amount, date: f.date.value, account_id: f.account.value,
+      category_id: f.category.value || null, merchant: f.merchant.value.trim(), created_at: Date.now()
+    });
+    save(q);
+    f.amount.value = ""; f.merchant.value = "";
+    document.getElementById("msg").textContent = tr("Saved on this phone.");
+  });
+  window.addEventListener("online", function () { location.href = "/"; });
+  render();
+})();
+</script>
+</body>
+</html>

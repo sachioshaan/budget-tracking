@@ -8,6 +8,7 @@ import { inputClass } from "@/lib/form";
 import { AccountField } from "@/components/account-field";
 import { SubmitButton } from "@/components/submit-button";
 import { addRule, deleteRule, forgetRun, runDistribution, updateRule } from "./actions";
+import { getT } from "@/lib/i18n/server";
 
 const btn = "rounded-md border border-zinc-300 px-3 py-1 text-sm dark:border-zinc-700";
 
@@ -18,10 +19,11 @@ export default async function AllocationsPage({
 }: {
   searchParams: Promise<{ error?: string; ok?: string; income?: string; amount?: string; date?: string }>;
 }) {
+  const tr = await getT();
   const sp = await searchParams;
   const supabase = await createClient();
   const { data: household } = await supabase.from("households").select("month_start_day").limit(1).single();
-  if (!household) return <main className="p-6">Create a household first.</main>;
+  if (!household) return <main className="p-6">{tr("Create a household first.")}</main>;
 
   const [{ data: accounts }, { data: rulesData }, { data: budgetsData }, { data: overridesData }, { data: cats }, { data: runs }, { data: incomes }] =
     await Promise.all([
@@ -42,7 +44,7 @@ export default async function AllocationsPage({
   const budgets = ((budgetsData ?? []) as Budget[]).map((b) => ({ ...b, amount: Number(b.amount) }));
   const overrides = ((overridesData ?? []) as Override[]).map((o) => ({ ...o, amount: Number(o.amount) }));
   const catName = new Map((cats ?? []).map((c) => [c.id as string, c.name as string]));
-  const budgetName = (id: string) => { const b = budgets.find((x) => x.id === id); return b ? `${catName.get(b.category_id) ?? "Budget"} (${b.type.replace("_", " ")})` : "Budget"; };
+  const budgetName = (id: string) => { const b = budgets.find((x) => x.id === id); return b ? `${catName.get(b.category_id) ?? tr("Budget")} (${tr(b.type.replace("_", " "))})` : tr("Budget"); };
 
   const done = new Set((runs ?? []).map((r) => r.income_transaction_id as string | null));
   const open = (incomes ?? []).filter((i) => !done.has(i.id));
@@ -64,31 +66,26 @@ export default async function AllocationsPage({
 
   const ruleFields = (r?: RuleRow) => (
     <>
-      <label className="flex flex-col text-xs">Name
-        <input className={inputClass} name="name" defaultValue={r?.name} placeholder="e.g. Daily spending" required />
+      <label className="flex flex-col text-xs">{tr("Name")}<input className={inputClass} name="name" defaultValue={r?.name} placeholder={tr("e.g. Daily spending")} required />
       </label>
-      <label className="flex flex-col text-xs">Take from (where the income lands)
-        <AccountField name="from_account_id" options={groups} defaultValue={r?.from_account_id} allowNew={false} required />
+      <label className="flex flex-col text-xs">{tr("Take from (where the income lands)")}<AccountField name="from_account_id" options={groups} defaultValue={r?.from_account_id} allowNew={false} required />
       </label>
-      <label className="flex flex-col text-xs">Move to (pocket or account)
-        <AccountField name="to_account_id" options={groups} defaultValue={r?.to_account_id} allowNew={false} required />
+      <label className="flex flex-col text-xs">{tr("Move to (pocket or account)")}<AccountField name="to_account_id" options={groups} defaultValue={r?.to_account_id} allowNew={false} required />
       </label>
-      <label className="flex flex-col text-xs">How much
-        <select className={inputClass} name="kind" defaultValue={r?.kind ?? "fixed"}>
-          <option value="fixed">A fixed amount</option>
-          <option value="percent">A percent of the income</option>
-          <option value="budget">The amount of a budget for that period</option>
+      <label className="flex flex-col text-xs">{tr("How much")}<select className={inputClass} name="kind" defaultValue={r?.kind ?? "fixed"}>
+          <option value="fixed">{tr("A fixed amount")}</option>
+          <option value="percent">{tr("A percent of the income")}</option>
+          <option value="budget">{tr("The amount of a budget for that period")}</option>
         </select>
       </label>
-      <p className="text-xs text-zinc-500">Fill in the one field that matches your choice; the others are ignored.</p>
-      <input className={inputClass} name="amount" placeholder="Fixed amount (e.g. 1.500.000)" defaultValue={r?.amount ? r.amount / 100 : ""} inputMode="decimal" />
-      <input className={inputClass} name="percent" placeholder="Percent (e.g. 20)" defaultValue={r?.percent ?? ""} inputMode="decimal" />
-      <select className={inputClass} name="budget_id" defaultValue={r?.budget_id ?? ""} aria-label="Budget">
-        <option value="">Budget…</option>
+      <p className="text-xs text-zinc-500">{tr("Fill in the one field that matches your choice; the others are ignored.")}</p>
+      <input className={inputClass} name="amount" placeholder={tr("Fixed amount (e.g. 1.500.000)")} defaultValue={r?.amount ? r.amount / 100 : ""} inputMode="decimal" />
+      <input className={inputClass} name="percent" placeholder={tr("Percent (e.g. 20)")} defaultValue={r?.percent ?? ""} inputMode="decimal" />
+      <select className={inputClass} name="budget_id" defaultValue={r?.budget_id ?? ""} aria-label={tr("Budget")}>
+        <option value="">{tr("Budget…")}</option>
         {budgets.map((b) => <option key={b.id} value={b.id}>{budgetName(b.id)}</option>)}
       </select>
-      <label className="flex flex-col text-xs">Order (lower runs first)
-        <input className={inputClass} name="sort_order" type="number" defaultValue={r?.sort_order ?? 0} />
+      <label className="flex flex-col text-xs">{tr("Order (lower runs first)")}<input className={inputClass} name="sort_order" type="number" defaultValue={r?.sort_order ?? 0} />
       </label>
     </>
   );
@@ -96,33 +93,30 @@ export default async function AllocationsPage({
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 p-6">
       <header className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Income distribution</h1>
-        <Link href="/" className="text-sm underline">Home</Link>
+        <h1 className="text-2xl font-semibold">{tr("Income distribution")}</h1>
       </header>
-      {sp.error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{sp.error}</p>}
-      {sp.ok && <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-800">{sp.ok} <Link className="underline" href="/transactions">See transactions</Link></p>}
+      {sp.error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{tr(sp.error)}</p>}
+      {sp.ok && <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-800">{tr(sp.ok)} <Link className="underline" href="/transactions">{tr("See transactions")}</Link></p>}
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-medium">Distribute an income</h2>
-        <p className="text-xs text-zinc-500">When your salary arrives, split it across your pockets using the rules below. Each split is a transfer, so it is never counted as spending.</p>
+        <h2 className="font-medium">{tr("Distribute an income")}</h2>
+        <p className="text-xs text-zinc-500">{tr("When your salary arrives, split it across your pockets using the rules below. Each split is a transfer, so it is never counted as spending.")}</p>
         <form method="get" className="flex flex-col gap-2 rounded-md border border-zinc-300 p-3 dark:border-zinc-700">
-          <label className="flex flex-col text-xs">Which income
-            <select className={inputClass} name="income" defaultValue={sp.income ?? ""}>
-              <option value="" disabled>Choose…</option>
+          <label className="flex flex-col text-xs">{tr("Which income")}<select className={inputClass} name="income" defaultValue={sp.income ?? ""}>
+              <option value="" disabled>{tr("Choose…")}</option>
               {open.map((i) => <option key={i.id} value={i.id}>{i.occurred_on} · {i.merchant ?? "Income"} · {formatAmount(Number(i.amount))} · {label.get(i.account_id)}</option>)}
-              <option value="manual">Enter an amount instead</option>
+              <option value="manual">{tr("Enter an amount instead")}</option>
             </select>
           </label>
-          <input className={inputClass} name="amount" placeholder="Amount (only if entering manually)" defaultValue={sp.amount ?? ""} inputMode="decimal" />
-          <label className="flex flex-col text-xs">Date of the transfers
-            <input className={inputClass} type="date" name="date" defaultValue={date} />
+          <input className={inputClass} name="amount" placeholder={tr("Amount (only if entering manually)")} defaultValue={sp.amount ?? ""} inputMode="decimal" />
+          <label className="flex flex-col text-xs">{tr("Date of the transfers")}<input className={inputClass} type="date" name="date" defaultValue={date} />
           </label>
-          <SubmitButton className={`${btn} self-start`}>Preview</SubmitButton>
+          <SubmitButton className={`${btn} self-start`}>{tr("Preview")}</SubmitButton>
         </form>
 
         {preview && (
           <div className="rounded-md border border-zinc-300 p-3 text-sm dark:border-zinc-700">
-            <p className="mb-2 font-medium">Income {formatAmount(income)} on {date}</p>
+            <p className="mb-2 font-medium">{tr("Income {amount} on {date}", { amount: formatAmount(income), date })}</p>
             <ul className="flex flex-col gap-1">
               {preview.items.map((i) => (
                 <li key={i.rule.id} className="flex justify-between gap-2">
@@ -130,24 +124,24 @@ export default async function AllocationsPage({
                   <span className="shrink-0">{formatAmount(i.amount)}</span>
                 </li>
               ))}
-              {preview.items.length === 0 && <li className="text-zinc-500">No rule applies to this income.</li>}
+              {preview.items.length === 0 && <li className="text-zinc-500">{tr("No rule applies to this income.")}</li>}
             </ul>
             {preview.skipped.length > 0 && (
-              <p className="mt-2 text-xs text-zinc-500">Skipped: {preview.skipped.map((s) => `${s.rule.name} (${s.reason})`).join("; ")}</p>
+              <p className="mt-2 text-xs text-zinc-500">{tr("Skipped: {list}", { list: preview.skipped.map((s) => `${s.rule.name} (${tr(s.reason)})`).join("; ") })}</p>
             )}
             <p className="mt-2 flex justify-between border-t border-zinc-200 pt-2 dark:border-zinc-800">
-              <span>Stays where it landed</span>
+              <span>{tr("Stays where it landed")}</span>
               <strong className={preview.left < 0 ? "text-red-700" : ""}>{formatAmount(preview.left)}</strong>
             </p>
             {preview.left < 0 ? (
-              <p className="mt-2 text-xs text-red-700">The rules add up to more than this income. Lower a rule before distributing.</p>
+              <p className="mt-2 text-xs text-red-700">{tr("The rules add up to more than this income. Lower a rule before distributing.")}</p>
             ) : preview.items.length > 0 && (
               <form action={runDistribution} className="mt-3">
                 <input type="hidden" name="income" value={chosen ? chosen.id : "manual"} />
                 <input type="hidden" name="amount" value={String(income / 100)} />
                 <input type="hidden" name="date" value={date} />
                 <SubmitButton className="rounded-md bg-zinc-900 px-3 py-1 text-sm text-white dark:bg-white dark:text-zinc-900" pendingText="Creating transfers…">
-                  Create {preview.items.length} transfer(s)
+                  {tr("Create {n} transfer(s)", { n: preview.items.length })}
                 </SubmitButton>
               </form>
             )}
@@ -156,7 +150,7 @@ export default async function AllocationsPage({
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="font-medium">Rules</h2>
+        <h2 className="font-medium">{tr("Rules")}</h2>
         <ul className="flex flex-col gap-2">
           {rules.map((r) => (
             <li key={r.id} className="rounded-md border border-zinc-300 p-3 text-sm dark:border-zinc-700">
@@ -166,51 +160,51 @@ export default async function AllocationsPage({
               </div>
               <p className="text-xs text-zinc-500">{label.get(r.from_account_id)} → {label.get(r.to_account_id)}</p>
               <details className="mt-2">
-                <summary className="cursor-pointer text-xs underline">edit</summary>
+                <summary className="cursor-pointer text-xs underline">{tr("edit")}</summary>
                 <div className="mt-2 flex flex-col gap-2 rounded-md bg-zinc-50 p-3 dark:bg-zinc-900">
                   <form action={updateRule} className="flex flex-col gap-2">
                     <input type="hidden" name="id" value={r.id} />
                     {ruleFields(r)}
-                    <SubmitButton className={`${btn} self-start`}>Save</SubmitButton>
+                    <SubmitButton className={`${btn} self-start`}>{tr("Save")}</SubmitButton>
                   </form>
                   <details>
-                    <summary className="cursor-pointer text-xs text-red-600 underline">Delete</summary>
+                    <summary className="cursor-pointer text-xs text-red-600 underline">{tr("Delete")}</summary>
                     <form action={deleteRule} className="mt-1">
                       <input type="hidden" name="id" value={r.id} />
-                      <p className="mb-1 text-xs">Delete the rule {r.name}? Transfers already made stay.</p>
-                      <SubmitButton className="rounded-md bg-red-600 px-2 py-1 text-xs text-white">Yes, delete</SubmitButton>
+                      <p className="mb-1 text-xs">{tr("Delete the rule {name}? Transfers already made stay.", { name: r.name })}</p>
+                      <SubmitButton className="rounded-md bg-red-600 px-2 py-1 text-xs text-white">{tr("Yes, delete")}</SubmitButton>
                     </form>
                   </details>
                 </div>
               </details>
             </li>
           ))}
-          {rules.length === 0 && <li className="text-sm text-zinc-500">No rules yet.</li>}
+          {rules.length === 0 && <li className="text-sm text-zinc-500">{tr("No rules yet.")}</li>}
         </ul>
         <form action={addRule} className="flex flex-col gap-2 rounded-md border border-zinc-300 p-4 dark:border-zinc-700">
-          <h3 className="font-medium">Add rule</h3>
+          <h3 className="font-medium">{tr("Add rule")}</h3>
           {ruleFields()}
-          <SubmitButton className={`${btn} self-start`}>Add rule</SubmitButton>
+          <SubmitButton className={`${btn} self-start`}>{tr("Add rule")}</SubmitButton>
         </form>
       </section>
 
       <section>
-        <h2 className="mb-2 font-medium">Past distributions</h2>
+        <h2 className="mb-2 font-medium">{tr("Past distributions")}</h2>
         <ul className="flex flex-col gap-2 text-sm">
           {(runs ?? []).map((r) => (
             <li key={r.id} className="flex flex-wrap items-center justify-between gap-2">
-              <span>{r.run_on} · income {formatAmount(Number(r.amount))} · {String((r.summary as { transfers?: number } | null)?.transfers ?? "")} transfer(s)</span>
+              <span>{tr("{date} · income {amount} · {n} transfer(s)", { date: r.run_on, amount: formatAmount(Number(r.amount)), n: String((r.summary as { transfers?: number } | null)?.transfers ?? "") })}</span>
               <details>
-                <summary className="cursor-pointer text-xs underline">Forget</summary>
+                <summary className="cursor-pointer text-xs underline">{tr("Forget")}</summary>
                 <form action={forgetRun} className="mt-1">
                   <input type="hidden" name="id" value={r.id} />
-                  <p className="mb-1 max-w-xs text-xs">Lets this income be distributed again. The transfers already made are not removed; delete them on the Transactions page if needed.</p>
-                  <SubmitButton className={btn}>Forget this run</SubmitButton>
+                  <p className="mb-1 max-w-xs text-xs">{tr("Lets this income be distributed again. The transfers already made are not removed; delete them on the Transactions page if needed.")}</p>
+                  <SubmitButton className={btn}>{tr("Forget this run")}</SubmitButton>
                 </form>
               </details>
             </li>
           ))}
-          {(runs ?? []).length === 0 && <li className="text-zinc-500">None yet.</li>}
+          {(runs ?? []).length === 0 && <li className="text-zinc-500">{tr("None yet.")}</li>}
         </ul>
       </section>
     </main>

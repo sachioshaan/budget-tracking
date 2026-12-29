@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { inputClass } from "@/lib/form";
+import { useT } from "@/components/i18n-provider";
 
 type Category = { id: string; name: string; kind: string };
 
@@ -9,6 +10,7 @@ type Category = { id: string; name: string; kind: string };
 export function KindCategory({
   categories, defaultKind = "expense", defaultCategoryId = "",
 }: { categories: Category[]; defaultKind?: "income" | "expense"; defaultCategoryId?: string }) {
+  const tr = useT();
   const [kind, setKind] = useState<"income" | "expense">(defaultKind);
   const [category, setCategory] = useState(defaultCategoryId);
   const ref = useRef<HTMLDivElement>(null);
@@ -30,11 +32,11 @@ export function KindCategory({
   return (
     <div ref={ref} className="flex flex-col gap-2">
       <div className="flex gap-4 text-sm">
-        <label><input type="radio" name="kind" value="expense" checked={kind === "expense"} onChange={() => choose("expense")} /> Expense</label>
-        <label><input type="radio" name="kind" value="income" checked={kind === "income"} onChange={() => choose("income")} /> Income</label>
+        <label><input type="radio" name="kind" value="expense" checked={kind === "expense"} onChange={() => choose("expense")} />  {tr("Expense")}</label>
+        <label><input type="radio" name="kind" value="income" checked={kind === "income"} onChange={() => choose("income")} />  {tr("Income")}</label>
       </div>
-      <select className={inputClass} name="category_id" value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category">
-        <option value="">No category</option>
+      <select className={inputClass} name="category_id" value={category} onChange={(e) => setCategory(e.target.value)} aria-label={tr("Category")}>
+        <option value="">{tr("No category")}</option>
         {categories.filter((c) => c.kind === kind).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
       </select>
     </div>
