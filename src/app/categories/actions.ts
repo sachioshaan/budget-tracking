@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { failFor, finishTo } from "@/lib/form";
 
 function text(form: FormData, key: string) {
   return String(form.get(key) ?? "").trim();
@@ -13,6 +14,7 @@ function fail(message: string): never {
 }
 
 export async function addCategory(form: FormData) {
+  const fail: (m: string) => never = failFor(form, "/categories");
   const supabase = await createClient();
   const kind = text(form, "kind");
   const name = text(form, "name");
@@ -23,6 +25,7 @@ export async function addCategory(form: FormData) {
   const { error } = await supabase.from("categories").insert({ household_id: hh.id, kind, name });
   if (error) fail(error.code === "23505" ? `"${name}" already exists` : error.message);
   revalidatePath("/categories");
+  finishTo(form);
 }
 
 export async function renameCategory(form: FormData) {

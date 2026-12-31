@@ -7,8 +7,9 @@ import { describeSchedule, dueOccurrences, nextDue, type Frequency } from "@/lib
 import { postDueRecurring } from "@/lib/auto-post";
 import { RecurringFields } from "@/components/recurring-fields";
 import { SubmitButton } from "@/components/submit-button";
-import { addRecurring, deleteRecurring, settleRecurring, updateRecurring } from "./actions";
+import { deleteRecurring, settleRecurring, updateRecurring } from "./actions";
 import { getT } from "@/lib/i18n/server";
+import { plural } from "@/lib/i18n/core";
 
 const btn = "rounded-md border border-zinc-300 px-3 py-1 text-sm dark:border-zinc-700";
 
@@ -18,9 +19,9 @@ type Rule = {
   start_on: string; ends_on: string | null; next_index: number; auto_post: boolean; active: boolean;
 };
 
-export default async function RecurringPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+export default async function RecurringPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string }> }) {
   const tr = await getT();
-  const { error } = await searchParams;
+  const { error, saved } = await searchParams;
   const supabase = await createClient();
   const { data: hh } = await supabase.from("households").select("id").limit(1).maybeSingle();
   if (!hh) return <main className="p-6">{tr("Create a household first.")}</main>;
@@ -41,9 +42,20 @@ export default async function RecurringPage({ searchParams }: { searchParams: Pr
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 p-6">
       <header className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">{tr("Recurring")}</h1>
+        <Link href="/recurring/new" className="rounded-md bg-zinc-900 px-3 py-2 text-sm text-white dark:bg-white dark:text-zinc-900">+ {tr("Add recurring item")}</Link>
       </header>
       {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{tr(error)}</p>}
-      {posted > 0 && <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-800">Added {posted} automatic entr{posted === 1 ? "y" : "ies"} that were due. <Link className="underline" href="/transactions">{tr("See transactions")}</Link></p>}
+      {posted > 0 && (
+        <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-800">
+          {plural(tr, posted, "Added {n} automatic entry that was due.", "Added {n} automatic entries that were due.")}{" "}
+          <Link className="underline" href="/transactions">{tr("See transactions")}</Link>
+        </p>
+      )}
+      {saved && (
+        <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-800">
+          {tr("Recurring item saved.")} <Link className="underline" href="/recurring/new">{tr("Add another")}</Link>
+        </p>
+      )}
 
       {due.length > 0 && (
         <section className="rounded-md border border-amber-400 bg-amber-50 p-3 text-amber-900 dark:bg-amber-950 dark:text-amber-100">
@@ -105,13 +117,6 @@ export default async function RecurringPage({ searchParams }: { searchParams: Pr
         {rules.length === 0 && <li className="text-sm text-zinc-500">{tr("Nothing recurring yet. Add rent, subscriptions, salary or a monthly saving below.")}</li>}
       </ul>
 
-      <form action={addRecurring} className="flex flex-col gap-2 rounded-md border border-zinc-300 p-4 dark:border-zinc-700">
-        <h2 className="font-medium">{tr("Add recurring item")}</h2>
-        <RecurringFields groups={groups} categories={categories ?? []} today={now} />
-        <p className="text-xs text-zinc-500">
-          {tr("Automatic items are added when someone opens the app on or after the due date, including any days missed. When you later import the bank statement, the statement line is matched with the entry instead of duplicating it.")}</p>
-        <SubmitButton className={`${btn} self-start`}>{tr("Add")}</SubmitButton>
-      </form>
     </main>
   );
 }

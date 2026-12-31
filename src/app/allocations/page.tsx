@@ -5,9 +5,9 @@ import { accountGroups, accountLabelMap } from "@/lib/ledger";
 import { amountFor, planDistribution, type Budget, type DistRule, type Override } from "@/lib/budget";
 import { budgetPeriod, today } from "@/lib/period";
 import { inputClass } from "@/lib/form";
-import { AccountField } from "@/components/account-field";
+import { AllocationRuleFields } from "./rule-fields";
 import { SubmitButton } from "@/components/submit-button";
-import { addRule, deleteRule, forgetRun, runDistribution, updateRule } from "./actions";
+import { deleteRule, forgetRun, runDistribution, updateRule } from "./actions";
 import { getT } from "@/lib/i18n/server";
 
 const btn = "rounded-md border border-zinc-300 px-3 py-1 text-sm dark:border-zinc-700";
@@ -17,7 +17,7 @@ type RuleRow = DistRule;
 export default async function AllocationsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; ok?: string; income?: string; amount?: string; date?: string }>;
+  searchParams: Promise<{ error?: string; ok?: string; saved?: string; income?: string; amount?: string; date?: string }>;
 }) {
   const tr = await getT();
   const sp = await searchParams;
@@ -64,31 +64,7 @@ export default async function AllocationsPage({
     });
   }
 
-  const ruleFields = (r?: RuleRow) => (
-    <>
-      <label className="flex flex-col text-xs">{tr("Name")}<input className={inputClass} name="name" defaultValue={r?.name} placeholder={tr("e.g. Daily spending")} required />
-      </label>
-      <label className="flex flex-col text-xs">{tr("Take from (where the income lands)")}<AccountField name="from_account_id" options={groups} defaultValue={r?.from_account_id} allowNew={false} required />
-      </label>
-      <label className="flex flex-col text-xs">{tr("Move to (pocket or account)")}<AccountField name="to_account_id" options={groups} defaultValue={r?.to_account_id} allowNew={false} required />
-      </label>
-      <label className="flex flex-col text-xs">{tr("How much")}<select className={inputClass} name="kind" defaultValue={r?.kind ?? "fixed"}>
-          <option value="fixed">{tr("A fixed amount")}</option>
-          <option value="percent">{tr("A percent of the income")}</option>
-          <option value="budget">{tr("The amount of a budget for that period")}</option>
-        </select>
-      </label>
-      <p className="text-xs text-zinc-500">{tr("Fill in the one field that matches your choice; the others are ignored.")}</p>
-      <input className={inputClass} name="amount" placeholder={tr("Fixed amount (e.g. 1.500.000)")} defaultValue={r?.amount ? r.amount / 100 : ""} inputMode="decimal" />
-      <input className={inputClass} name="percent" placeholder={tr("Percent (e.g. 20)")} defaultValue={r?.percent ?? ""} inputMode="decimal" />
-      <select className={inputClass} name="budget_id" defaultValue={r?.budget_id ?? ""} aria-label={tr("Budget")}>
-        <option value="">{tr("Budget…")}</option>
-        {budgets.map((b) => <option key={b.id} value={b.id}>{budgetName(b.id)}</option>)}
-      </select>
-      <label className="flex flex-col text-xs">{tr("Order (lower runs first)")}<input className={inputClass} name="sort_order" type="number" defaultValue={r?.sort_order ?? 0} />
-      </label>
-    </>
-  );
+  const budgetOptions = budgets.map((b) => ({ id: b.id, label: budgetName(b.id) }));
 
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8 p-6">
@@ -96,6 +72,7 @@ export default async function AllocationsPage({
         <h1 className="text-2xl font-semibold">{tr("Income distribution")}</h1>
       </header>
       {sp.error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{tr(sp.error)}</p>}
+      {sp.saved && <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-800">{tr("Rule saved.")}</p>}
       {sp.ok && <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-800">{tr(sp.ok)} <Link className="underline" href="/transactions">{tr("See transactions")}</Link></p>}
 
       <section className="flex flex-col gap-3">
@@ -164,7 +141,7 @@ export default async function AllocationsPage({
                 <div className="mt-2 flex flex-col gap-2 rounded-md bg-zinc-50 p-3 dark:bg-zinc-900">
                   <form action={updateRule} className="flex flex-col gap-2">
                     <input type="hidden" name="id" value={r.id} />
-                    {ruleFields(r)}
+                    <AllocationRuleFields r={r} groups={groups} budgets={budgetOptions} />
                     <SubmitButton className={`${btn} self-start`}>{tr("Save")}</SubmitButton>
                   </form>
                   <details>
@@ -181,11 +158,7 @@ export default async function AllocationsPage({
           ))}
           {rules.length === 0 && <li className="text-sm text-zinc-500">{tr("No rules yet.")}</li>}
         </ul>
-        <form action={addRule} className="flex flex-col gap-2 rounded-md border border-zinc-300 p-4 dark:border-zinc-700">
-          <h3 className="font-medium">{tr("Add rule")}</h3>
-          {ruleFields()}
-          <SubmitButton className={`${btn} self-start`}>{tr("Add rule")}</SubmitButton>
-        </form>
+        <Link href="/allocations/new" className={`${btn} self-start`}>+ {tr("Add rule")}</Link>
       </section>
 
       <section>

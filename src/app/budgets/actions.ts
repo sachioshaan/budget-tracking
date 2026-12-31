@@ -3,9 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { parseAmount } from "@/lib/money";
-import { failTo, text } from "@/lib/form";
+import { failFor, failTo, finishTo, text } from "@/lib/form";
 
-const fail = (m: string, path = "/budgets") => failTo(path, m);
+type Fail = (message: string) => never;
+const defaultFail: Fail = (m) => failTo("/budgets", m);
+const fail = defaultFail;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const TYPES = ["recurring_fixed", "recurring_variable", "one_time"];
 
@@ -16,7 +18,7 @@ async function household() {
   return { supabase, hid: data!.id as string };
 }
 
-function read(form: FormData) {
+function read(form: FormData, fail: Fail = defaultFail) {
   const type = text(form, "type");
   const amount = parseAmount(text(form, "amount"));
   const starts = text(form, "starts_on");
@@ -30,7 +32,7 @@ function read(form: FormData) {
   return { type, amount: amount!, starts_on: starts, ends_on: ends, notes: text(form, "notes") || null };
 }
 
-async function checkCategory(supabase: Awaited<ReturnType<typeof createClient>>, id: string) {
+async function checkCategory(supabase: Awaited<ReturnType<typeof createClient>>, id: string, fail: Fail = defaultFail) {
   const { data } = await supabase.from("categories").select("kind").eq("id", id).maybeSingle();
   if (!data) fail("Choose a category");
   if (data!.kind !== "expense") fail("Budgets are for expense categories");
@@ -39,12 +41,14 @@ async function checkCategory(supabase: Awaited<ReturnType<typeof createClient>>,
 const dupMessage = "This category already has an open-ended recurring budget. Edit it, or give it an end date first.";
 
 export async function addBudget(form: FormData) {
+  const fail = failFor(form, "/budgets");
   const { supabase, hid } = await household();
   const category_id = text(form, "category_id");
-  await checkCategory(supabase, category_id);
-  const { error } = await supabase.from("budgets").insert({ household_id: hid, category_id, ...read(form) });
+  await checkCategory(supabase, category_id, fail);
+  const { error } = await supabase.from("budgets").insert({ household_id: hid, category_id, ...read(form, fail) });
   if (error) fail(error.code === "23505" ? dupMessage : error.message);
   revalidatePath("/budgets");
+  finishTo(form);
 }
 
 export async function updateBudget(form: FormData) {

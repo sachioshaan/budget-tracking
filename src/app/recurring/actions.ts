@@ -3,11 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { parseAmount } from "@/lib/money";
-import { failTo, text } from "@/lib/form";
+import { failFor, failTo, finishTo, text } from "@/lib/form";
 import { firstIndexOnOrAfter, type Frequency } from "@/lib/recurring";
 import { today } from "@/lib/period";
 
-const fail = (m: string) => failTo("/recurring", m);
+type Fail = (message: string) => never;
+const defaultFail: Fail = (m) => failTo("/recurring", m);
+const fail = defaultFail;
 const UUID = /^[0-9a-f-]{36}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -18,7 +20,7 @@ async function household() {
   return { supabase, hid: data!.id as string };
 }
 
-function read(form: FormData) {
+function read(form: FormData, fail: Fail = defaultFail) {
   const name = text(form, "name");
   const kind = text(form, "kind");
   const amount = parseAmount(text(form, "amount"));
@@ -48,13 +50,15 @@ function read(form: FormData) {
 }
 
 export async function addRecurring(form: FormData) {
+  const fail = failFor(form, "/recurring");
   const { supabase, hid } = await household();
-  const r = read(form);
+  const r = read(form, fail);
   // Never create entries for dates that have already passed.
   const next_index = firstIndexOnOrAfter(r.start_on, r.frequency, r.every, today());
   const { error } = await supabase.from("recurring_rules").insert({ household_id: hid, ...r, next_index });
   if (error) fail(error.message);
   revalidatePath("/recurring");
+  finishTo(form);
 }
 
 export async function updateRecurring(form: FormData) {

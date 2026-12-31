@@ -2,12 +2,12 @@ import { createClient } from "@/lib/supabase/server";
 import { formatAmount } from "@/lib/money";
 import { accountGroups, accountLabelMap } from "@/lib/ledger";
 import { today } from "@/lib/period";
-import { inputClass } from "@/lib/form";
 import { loadGoals, type GoalView } from "@/lib/goal-data";
-import { AccountField } from "@/components/account-field";
 import { ProgressBar } from "@/components/progress-bar";
 import { SubmitButton } from "@/components/submit-button";
-import { addGoal, deleteGoal, updateGoal } from "./actions";
+import { deleteGoal, updateGoal } from "./actions";
+import { GoalFields } from "./goal-fields";
+import Link from "next/link";
 import { getT } from "@/lib/i18n/server";
 import type { T } from "@/lib/i18n/core";
 
@@ -24,9 +24,9 @@ function statusText(g: GoalView, tr: T) {
   }
 }
 
-export default async function GoalsPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+export default async function GoalsPage({ searchParams }: { searchParams: Promise<{ error?: string; saved?: string }> }) {
   const tr = await getT();
-  const { error } = await searchParams;
+  const { error, saved } = await searchParams;
   const supabase = await createClient();
   const now = today();
   const [goals, { data: accounts }] = await Promise.all([
@@ -35,25 +35,6 @@ export default async function GoalsPage({ searchParams }: { searchParams: Promis
   ]);
   const groups = accountGroups(accounts ?? []);
   const label = accountLabelMap(accounts ?? []);
-
-  const fields = (g?: GoalView) => (
-    <>
-      <label className="flex flex-col text-xs">{tr("Name")}<input className={inputClass} name="name" defaultValue={g?.name} placeholder={tr("e.g. Emergency fund, Bali trip")} required />
-      </label>
-      <label className="flex flex-col text-xs">{tr("Target amount")}<input className={inputClass} name="target_amount" defaultValue={g ? g.target_amount / 100 : ""} inputMode="decimal" required />
-      </label>
-      <label className="flex flex-col text-xs">{tr("Target date (optional)")}<input className={inputClass} type="date" name="target_date" defaultValue={g?.target_date ?? ""} />
-      </label>
-      <label className="flex flex-col text-xs">{tr("Where the money is kept (progress follows its balance)")}<AccountField name="account_id" options={groups} defaultValue={g?.account_id ?? ""} allowNew={false} allLabel="Not linked: I enter the saved amount" />
-      </label>
-      <label className="flex flex-col text-xs">{tr("Saved so far (only if not linked)")}<input className={inputClass} name="saved_amount" defaultValue={g ? g.saved_amount / 100 : ""} inputMode="decimal" />
-      </label>
-      <label className="flex flex-col text-xs">{tr("Planned per month (optional, used for the forecast)")}<input className={inputClass} name="monthly_plan" defaultValue={g?.monthly_plan ? g.monthly_plan / 100 : ""} inputMode="decimal" />
-      </label>
-      <label className="flex flex-col text-xs">{tr("Notes")}<input className={inputClass} name="notes" defaultValue={g?.notes ?? ""} />
-      </label>
-    </>
-  );
 
   const active = goals.filter((g) => !g.archived), archived = goals.filter((g) => g.archived);
   const card = (g: GoalView) => (
@@ -77,7 +58,7 @@ export default async function GoalsPage({ searchParams }: { searchParams: Promis
         <div className="mt-2 flex flex-col gap-3 rounded-md bg-zinc-50 p-3 dark:bg-zinc-900">
           <form action={updateGoal} className="flex flex-col gap-2">
             <input type="hidden" name="id" value={g.id} />
-            {fields(g)}
+            <GoalFields g={g} groups={groups} />
             <label className="flex items-center gap-2 text-xs"><input type="checkbox" name="archived" defaultChecked={g.archived} />  {tr("Archived (hide from the dashboard)")}</label>
             <SubmitButton className={`${btn} self-start`}>{tr("Save")}</SubmitButton>
           </form>
@@ -98,17 +79,18 @@ export default async function GoalsPage({ searchParams }: { searchParams: Promis
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 p-6">
       <header className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">{tr("Savings goals")}</h1>
+        <Link href="/goals/new" className="rounded-md bg-zinc-900 px-3 py-2 text-sm text-white dark:bg-white dark:text-zinc-900">+ {tr("Add goal")}</Link>
       </header>
       {error && <p role="alert" className="rounded-md bg-red-50 p-3 text-sm text-red-700">{tr(error)}</p>}
+      {saved && (
+        <p role="status" className="rounded-md bg-green-50 p-3 text-sm text-green-800">
+          {tr("Goal saved.")} <Link className="underline" href="/goals/new">{tr("Add another")}</Link>
+        </p>
+      )}
       <ul className="flex flex-col gap-3">
         {active.map(card)}
         {active.length === 0 && <li className="text-sm text-zinc-500">{tr("No goals yet. Add one below.")}</li>}
       </ul>
-      <form action={addGoal} className="flex flex-col gap-2 rounded-md border border-zinc-300 p-4 dark:border-zinc-700">
-        <h2 className="font-medium">{tr("Add goal")}</h2>
-        {fields()}
-        <SubmitButton className={`${btn} self-start`}>{tr("Add goal")}</SubmitButton>
-      </form>
       {archived.length > 0 && (
         <section>
           <h2 className="mb-2 text-sm font-medium">{tr("Archived")}</h2>

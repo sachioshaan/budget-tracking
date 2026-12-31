@@ -127,3 +127,8 @@ Lists and "add" forms are separate screens. `/transactions/new` (tabs: Quick add
 `/accounts/new` (tabs: Account, Pocket) are linked from "+ Add" buttons on their lists and from the Add tab. Forms send
 `return_to` (where to go after saving) and `error_to` (where to show a problem, so the chosen tab stays); both are
 checked by `safePath()` so they can only point inside the app. The transaction list has tick boxes and a bulk delete.
+
+The same pattern applies to budgets (tabs: Fixed, Variable, One-time), goals (Follow an account, I enter the amount),
+recurring (Expense, Income, Transfer), categories (Expense, Income), income-distribution rules (Fixed, Percent, Budget),
+and, without tabs, deposits, category rules and tags. Editing stays on the list. After an error on an add page the typed
+values are not kept.

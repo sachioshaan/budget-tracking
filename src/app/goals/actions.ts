@@ -3,9 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { parseAmount } from "@/lib/money";
-import { failTo, text } from "@/lib/form";
+import { failFor, failTo, finishTo, text } from "@/lib/form";
 
-const fail = (m: string) => failTo("/goals", m);
+type Fail = (message: string) => never;
+const defaultFail: Fail = (m) => failTo("/goals", m);
+const fail = defaultFail;
 const UUID = /^[0-9a-f-]{36}$/i;
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -16,7 +18,7 @@ async function household() {
   return { supabase, hid: data!.id as string };
 }
 
-function read(form: FormData) {
+function read(form: FormData, fail: Fail = defaultFail) {
   const name = text(form, "name");
   const target = parseAmount(text(form, "target_amount"));
   const saved = text(form, "saved_amount") ? parseAmount(text(form, "saved_amount")) : 0;
@@ -36,10 +38,12 @@ function read(form: FormData) {
 }
 
 export async function addGoal(form: FormData) {
+  const fail = failFor(form, "/goals");
   const { supabase, hid } = await household();
-  const { error } = await supabase.from("goals").insert({ household_id: hid, ...read(form) });
+  const { error } = await supabase.from("goals").insert({ household_id: hid, ...read(form, fail) });
   if (error) fail(error.message);
   revalidatePath("/goals");
+  finishTo(form);
 }
 
 export async function updateGoal(form: FormData) {
